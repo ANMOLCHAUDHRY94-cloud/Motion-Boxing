@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "148780907565",
+    "firebase_url": "https://real-punch-arena-default-rtdb.firebaseio.com",
+    "project_id": "real-punch-arena",
+    "storage_bucket": "real-punch-arena.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:148780907565:android:1230dc13dc4cfda4b5cca4",
+        "android_client_info": {
+          "package_name": "com.motionboxing.game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBn0__Dd_mX0KhDdo8V_9NJyHChjWs1T8s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
