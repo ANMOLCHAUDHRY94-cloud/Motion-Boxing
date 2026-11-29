@@ -1459,7 +1459,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Online profile, backup and leaderboard (Firebase Realtime Database + Auth REST).
    See FIREBASE_SETUP.md. Leave DB_URL empty to keep the game fully offline. */
 const RPOnline=(()=>{
- const DB_URL=''https://real-punch-arena-default-rtdb.firebaseio.com/;   // e.g. 'https://your-project-default-rtdb.firebaseio.com'
+ const DB_URL='https://real-punch-arena-default-rtdb.firebaseio.com';   // e.g. 'https://your-project-default-rtdb.firebaseio.com'
  const API_KEY='';  // Firebase Web API key (only needed for the optional username login)
  const TYPES=['quick','classic','endurance'],PRE=['rp_stars_v1_','rp_unlocked_','rp_best_'],SK='rp_stats_v1';
  const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
