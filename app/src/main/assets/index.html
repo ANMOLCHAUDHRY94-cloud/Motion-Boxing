@@ -1417,7 +1417,7 @@ function init(){refresh();obs.observe(document.body,{subtree:true,childList:true
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script>
 <style id="rp-online-style">
-.rpPanel{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;gap:8px;padding:16px;background:rgba(5,10,24,.97);color:#fff;font-family:system-ui,sans-serif;overflow:auto}
+.rpPanel{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;gap:8px;padding:16px;padding-top:max(64px,calc(env(safe-area-inset-top,0px) + 28px));padding-bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 16px));background:rgba(5,10,24,.97);color:#fff;font-family:system-ui,sans-serif;overflow:auto}
 .rpPanel h2{margin:0}.rpPanel h3{margin:10px 0 0;font-size:14px;color:#ffe26b}
 .rpPanel input{padding:9px;border-radius:10px;border:1px solid #6c8cb8;background:#0d1a2e;color:#fff;width:min(260px,70vw);font-size:15px}
 .rpPanel button{padding:9px 14px;border-radius:10px;border:1px solid #6c8cb8;background:#132640;color:#fff;font-weight:700}
@@ -1427,6 +1427,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .rpPanel .code{font:800 22px monospace;letter-spacing:2px;color:#7dffb0;text-align:center}
 .rpPanel .box{width:min(380px,94vw);display:flex;flex-direction:column;gap:6px;align-items:center;background:#14223a;border-radius:12px;padding:10px}
 .rpPanel .back{background:#42516a;padding:10px 26px}
+/* front page: ONE/TWO-HAND cards - equal height, titles aligned at the same top line */
+#menu .rpModeChoice #one,#menu .rpModeChoice #two{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;min-height:104px;padding-top:18px!important}
+#menu .rpModeChoice #one small,#menu .rpModeChoice #two small{margin-top:7px!important}
+/* front page: keep content clear of the front camera */
+#menu{padding-top:max(36px,calc(env(safe-area-inset-top,0px) + 16px))!important}
+/* big-font fix: menu must be a fixed full-screen scroll container so every button is reachable */
+#menu{position:fixed!important;top:0;right:0;bottom:0;left:0;height:100%;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;justify-content:flex-start!important;padding-bottom:max(56px,calc(env(safe-area-inset-bottom,0px) + 40px))!important}
+#menu>*{flex-shrink:0!important}
+#menu .rpHeroArt{height:clamp(110px,22vh,230px)!important}
+#menu.rpTight .rpHeroArt{height:84px!important}
+#menu.rpTight h1{font-size:clamp(28px,8vw,40px)!important}
+#menu.rpTight .rpTagline{display:none!important}
+#menu.rpTight .rpChoiceCaption{display:none!important}
+/* level screen: grid adapts to big fonts (fewer, wider boxes instead of cut-off text) */
+#rpLevelGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,92px),1fr))!important;max-width:520px!important}
+#rpLevelGrid button{height:auto!important;min-height:76px!important;padding:9px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px;line-height:1.25!important;overflow-wrap:anywhere;word-break:normal;overflow:hidden}
+#rpLevelGrid button small{margin:0!important;line-height:1.2!important}
+#rpLevelSelect{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:max(48px,calc(env(safe-area-inset-bottom,0px) + 32px))!important}
+#menu #rpLbBtn,#menu #rpPfBtn{width:100%!important;max-width:none!important;margin:0!important;transform:none!important;align-self:stretch!important}
 #rpLbList{width:min(380px,94vw);display:flex;flex-direction:column;gap:4px}
 #rpLbList div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:#14223a}
 #rpLbList div.me{background:#7a5a10;color:#ffe26b;font-weight:800}
@@ -1631,5 +1650,11 @@ const RPOnline=(()=>{
 })();
 </script>
 
+<script>/* big-font helper: shrink the menu header when the menu is taller than the screen */
+(function(){var m=document.getElementById('menu');if(!m)return;
+function fit(){try{if(getComputedStyle(m).display==='none')return;m.classList.remove('rpTight');
+if(m.scrollHeight>m.clientHeight+6)m.classList.add('rpTight');}catch(e){}}
+window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);window.addEventListener('load',function(){fit();setTimeout(fit,600);setTimeout(fit,1800)});
+setInterval(fit,2500);})();</script>
 </body>
 </html>
