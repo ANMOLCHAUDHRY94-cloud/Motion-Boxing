@@ -93,11 +93,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean adLoading = false;
+    private int adRetry = 0;
+    private final android.os.Handler adHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+
     private void loadRewarded() {
+        if (adLoading || rewardedAd != null) return;
+        adLoading = true;
         RewardedAd.load(this, TEST_REWARDED_UNIT, new AdRequest.Builder().build(),
             new RewardedAdLoadCallback() {
-                @Override public void onAdLoaded(RewardedAd ad) { rewardedAd = ad; }
-                @Override public void onAdFailedToLoad(LoadAdError error) { rewardedAd = null; }
+                @Override public void onAdLoaded(RewardedAd ad) { rewardedAd = ad; adLoading = false; adRetry = 0; }
+                @Override public void onAdFailedToLoad(LoadAdError error) {
+                    rewardedAd = null;
+                    adLoading = false;
+                    android.util.Log.w("RealPunchAds", "Rewarded load failed: " + error.getCode() + " " + error.getMessage());
+                    // Retry a few times (20s, 40s, ...) so a temporary no-fill does not leave the button dead.
+                    if (adRetry < 5) {
+                        adRetry++;
+                        adHandler.postDelayed(MainActivity.this::loadRewarded, 20000L * adRetry);
+                    }
+                }
             });
     }
 
