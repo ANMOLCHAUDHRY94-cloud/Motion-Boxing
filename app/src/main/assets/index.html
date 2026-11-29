@@ -622,7 +622,7 @@ const progress=RPProgress.finish(score,won,roundPunches);$('result').textContent
 let rpStarsResult=$('rpStarsResult');
 if(!rpStarsResult){rpStarsResult=document.createElement('div');rpStarsResult.id='rpStarsResult';rpStarsResult.style.cssText='margin:12px auto;padding:10px;border:1px solid #a97d2c;border-radius:12px;background:#181f37;color:#ffdf64;text-align:center;font-weight:800;max-width:350px';$('rpResultStats').parentNode.insertBefore(rpStarsResult,$('rpResultStats'));}
 rpStarsResult.innerHTML=(won?'<div style="font-size:29px">'+RPStars.glyph(rpEarnedStars)+'</div><div>BEST: '+RPStars.glyph(rpBestStars)+'</div>':'<div>☆☆☆ · LEVEL NOT COMPLETED</div>')+'<small style="display:block;color:#d5dfef;font-weight:400">Accuracy '+Math.round(rpAccuracyPct)+'% · Health '+Math.round(rpHpPct)+'% · Time '+Math.round(rpTimePct)+'%'+(rpContinueUsed?' · Ad Continues: '+rpContinueCount+' · Max 2 stars':'')+'</small>';
-$('rpNextLevel').style.display=rpCanAdvance?'block':'none';$('watchAdContinue').style.display=won?'none':'block'; $('watchAdContinue').disabled=won || rpAdPending; $('watchAdContinue').textContent='WATCH AD TO CONTINUE';$('rpNewRecord').style.display=rpModeRecord?'block':'none';$('rpResultStats').textContent='Mode: '+rpFightType.toUpperCase()+' · Level: '+rpLevel+'/20 · Mode Best: '+Math.max(rpModeBest,score)+' · Round Punches: '+progress.roundPunches+' · Overall Best Score: '+progress.bestScore+' · Total Wins: '+progress.totalWins+' · Total Punches: '+progress.totalPunches;if(enemy<=0){setTimeout(()=>{$('overlay').style.display='flex'},2600)}else{$('overlay').style.display='flex'}}const soundToggle=document.createElement('button');soundToggle.id='soundToggle';soundToggle.textContent='🔊 SOUND ON';soundToggle.style.cssText='position:absolute;right:9px;top:68px;z-index:7;padding:7px 10px;font-size:11px;background:#244565';document.getElementById('game').appendChild(soundToggle);soundToggle.onclick=()=>{let on=MBSound.setEnabled(!MBSound.enabled);soundToggle.textContent=on?'🔊 SOUND ON':'🔇 SOUND OFF';if(on)MBSound.play('bell')};const rpMusicBtn=document.createElement('button');rpMusicBtn.id='rpMusicToggle';rpMusicBtn.textContent='🎵 MUSIC ON';rpMusicBtn.style.cssText='position:absolute;right:8px;top:calc(165px + env(safe-area-inset-top,0px));z-index:8;padding:7px 10px;font-size:11px;background:#244565';$('game').appendChild(rpMusicBtn);rpMusicBtn.onclick=()=>{const on=RPMusic.setEnabled(!RPMusic.enabled);rpMusicBtn.textContent=on?'🎵 MUSIC ON':'🎵 MUSIC OFF'};RPProgress.render();let rpControlChoice='one';const rpModes=$('rpFightModes');
+$('rpNextLevel').style.display=rpCanAdvance?'block':'none';$('watchAdContinue').style.display=(won||rpContinueUsed)?'none':'block'; $('watchAdContinue').disabled=won || rpAdPending; $('watchAdContinue').textContent='WATCH AD TO CONTINUE';$('rpNewRecord').style.display=rpModeRecord?'block':'none';$('rpResultStats').textContent='Mode: '+rpFightType.toUpperCase()+' · Level: '+rpLevel+'/20 · Mode Best: '+Math.max(rpModeBest,score)+' · Round Punches: '+progress.roundPunches+' · Overall Best Score: '+progress.bestScore+' · Total Wins: '+progress.totalWins+' · Total Punches: '+progress.totalPunches;if(enemy<=0){setTimeout(()=>{$('overlay').style.display='flex'},2600)}else{$('overlay').style.display='flex'}}const soundToggle=document.createElement('button');soundToggle.id='soundToggle';soundToggle.textContent='🔊 SOUND ON';soundToggle.style.cssText='position:absolute;right:9px;top:68px;z-index:7;padding:7px 10px;font-size:11px;background:#244565';document.getElementById('game').appendChild(soundToggle);soundToggle.onclick=()=>{let on=MBSound.setEnabled(!MBSound.enabled);soundToggle.textContent=on?'🔊 SOUND ON':'🔇 SOUND OFF';if(on)MBSound.play('bell')};const rpMusicBtn=document.createElement('button');rpMusicBtn.id='rpMusicToggle';rpMusicBtn.textContent='🎵 MUSIC ON';rpMusicBtn.style.cssText='position:absolute;right:8px;top:calc(165px + env(safe-area-inset-top,0px));z-index:8;padding:7px 10px;font-size:11px;background:#244565';$('game').appendChild(rpMusicBtn);rpMusicBtn.onclick=()=>{const on=RPMusic.setEnabled(!RPMusic.enabled);rpMusicBtn.textContent=on?'🎵 MUSIC ON':'🎵 MUSIC OFF'};RPProgress.render();let rpControlChoice='one';const rpModes=$('rpFightModes');
 function rpChooseControls(c){rpControlChoice=c;$('rpSelectedControls').textContent=c==='one'?'ONE-HAND · Right punches':'TWO-HAND · Both hands';$('menu').style.display='none';rpModes.style.display='flex'}
 $('one').onclick=()=>rpChooseControls('one');$('two').onclick=()=>rpChooseControls('two');
 $('rpFightBack').onclick=()=>{rpModes.style.display='none';$('menu').style.display='flex'};
@@ -652,7 +652,7 @@ window.rpRewardedAdResult=async function(status){
     rpAdStatus(status==='unavailable'?'AD UNAVAILABLE · TRY AGAIN':'WATCH AD TO CONTINUE');
     return;
   }
-  if(run || enemy<=0 || rpAdRequestFight!==rpFightToken){
+  if(run || enemy<=0 || rpContinueUsed || rpAdRequestFight!==rpFightToken){
     rpAdPending=false;return;
   }
   rpAdPending=false;
@@ -676,7 +676,7 @@ window.rpRewardedAdResult=async function(status){
   msg('CONTINUE! 50% HEALTH · 45 SECONDS',1800);
 };
 $('watchAdContinue').onclick=()=>{
-  if(run || rpAdPending || enemy<=0 ||
+  if(run || rpAdPending || rpContinueUsed || enemy<=0 ||
      (seconds<=0 && player/rpPlayerMaxHp>=enemy/rpFightMaxHp))return;
   if(!window.RewardedAds || typeof window.RewardedAds.showRewardedAd!=='function'){
     rpAdStatus('ADS AVAILABLE IN ANDROID APP ONLY');
@@ -1416,5 +1416,220 @@ function init(){refresh();obs.observe(document.body,{subtree:true,childList:true
  });}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script>
+<style id="rp-online-style">
+.rpPanel{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;gap:8px;padding:16px;background:rgba(5,10,24,.97);color:#fff;font-family:system-ui,sans-serif;overflow:auto}
+.rpPanel h2{margin:0}.rpPanel h3{margin:10px 0 0;font-size:14px;color:#ffe26b}
+.rpPanel input{padding:9px;border-radius:10px;border:1px solid #6c8cb8;background:#0d1a2e;color:#fff;width:min(260px,70vw);font-size:15px}
+.rpPanel button{padding:9px 14px;border-radius:10px;border:1px solid #6c8cb8;background:#132640;color:#fff;font-weight:700}
+.rpPanel .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.rpPanel .tabs button.on{background:#1f6fe0}
+.rpPanel .msg{color:#b9d4f2;font-size:13px;text-align:center;max-width:360px;min-height:16px}
+.rpPanel .code{font:800 22px monospace;letter-spacing:2px;color:#7dffb0;text-align:center}
+.rpPanel .box{width:min(380px,94vw);display:flex;flex-direction:column;gap:6px;align-items:center;background:#14223a;border-radius:12px;padding:10px}
+.rpPanel .back{background:#42516a;padding:10px 26px}
+#rpLbList{width:min(380px,94vw);display:flex;flex-direction:column;gap:4px}
+#rpLbList div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:#14223a}
+#rpLbList div.me{background:#7a5a10;color:#ffe26b;font-weight:800}
+</style>
+<div class="rpPanel" id="rpLb">
+<h2>🌐 LEADERBOARD</h2>
+<div class="row tabs"><button class="on" data-t="quick">QUICK</button><button data-t="classic">CLASSIC</button><button data-t="endurance">ENDURANCE</button></div>
+<div class="msg" id="rpLbMsg"></div><div id="rpLbList"></div>
+<button class="back" id="rpLbClose" type="button">← BACK</button>
+</div>
+<div class="rpPanel" id="rpPf">
+<h2>👤 PROFILE &amp; BACKUP</h2>
+<div class="box"><div>Your player name</div><b id="rpPfAssigned" style="font-size:18px"></b>
+<div style="font-size:12px;color:#b9d4f2">Shown on the leaderboard unless you set your own name:</div>
+<div class="row"><input id="rpPfName" maxlength="12" placeholder="Custom name (optional)"/><button id="rpPfNameSave" type="button">SAVE</button></div></div>
+<div class="box"><div>Your backup code</div><div class="code" id="rpPfCode"></div>
+<div style="font-size:12px;color:#b9d4f2;text-align:center">Write this down. Enter it on a new phone to get your progress back. Anyone with this code can open your progress, so keep it private.</div>
+<button id="rpPfCopy" type="button">COPY CODE</button></div>
+<div class="box"><div>Restore on a new phone</div>
+<input id="rpPfRestore" maxlength="9" placeholder="XXXX-XXXX" autocapitalize="characters"/><button id="rpPfRestoreBtn" type="button">RESTORE PROGRESS</button></div>
+<div class="box" id="rpPfAuth"><div>Optional login <span id="rpPfUser" style="color:#7dffb0"></span></div>
+<input id="rpPfU" maxlength="16" placeholder="Username (a-z, 0-9, _)" autocapitalize="none"/>
+<input id="rpPfP" type="password" placeholder="Password (6+ characters)"/>
+<div class="row"><button id="rpPfSignup" type="button">SIGN UP</button><button id="rpPfLogin" type="button">LOG IN</button></div>
+<div style="font-size:12px;color:#b9d4f2;text-align:center">There is no email, so a forgotten password cannot be reset. Your backup code always works.</div></div>
+<div class="msg" id="rpPfMsg"></div>
+<button class="back" id="rpPfClose" type="button">← BACK</button>
+</div>
+<script id="rp-online">
+/* Online profile, backup and leaderboard (Firebase Realtime Database + Auth REST).
+   See FIREBASE_SETUP.md. Leave DB_URL empty to keep the game fully offline. */
+const RPOnline=(()=>{
+ const DB_URL='';   // e.g. 'https://your-project-default-rtdb.firebaseio.com'
+ const API_KEY='';  // Firebase Web API key (only needed for the optional username login)
+ const TYPES=['quick','classic','endurance'],PRE=['rp_stars_v1_','rp_unlocked_','rp_best_'],SK='rp_stats_v1';
+ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
+ const $=id=>document.getElementById(id);
+ const online=()=>!!DB_URL, authOn=()=>!!(DB_URL&&API_KEY);
+ const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const newCode=()=>{const a=new Uint8Array(8);crypto.getRandomValues(a);let s='';a.forEach(x=>s+=ALPHA[x%32]);return s.slice(0,4)+'-'+s.slice(4)};
+ let code=ls('rp_code');if(!code){code=newCode();ls('rp_code',code)}
+ /* pid = public id used on the leaderboard; the secret backup code is never shown to others */
+ let pid=ls('rp_pid');if(!pid){pid=newCode();ls('rp_pid',pid)}
+ const assigned=()=>'Boxer-'+pid.slice(0,4);
+ const clean=s=>String(s||'').replace(/[<>&"'\/\\.#$\[\]]/g,'').trim().slice(0,12);
+ const display=()=>clean(ls('rp_player_name'))||assigned();
+ async function db(path,method,body,token){
+  const r=await fetch(DB_URL+path+'.json'+(token?'?auth='+token:''),{method:method||'GET',body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+ }
+ /* ---------- progress sync ---------- */
+ function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+  if(k==='realPunch.progress.v1')o.progress=localStorage.getItem(k);
+  else if(k==='rp_tutorial_done')o.tutorial=localStorage.getItem(k);
+  else if(k===SK)o.stats=localStorage.getItem(k);
+  else if(PRE.some(p=>k.startsWith(p)))o[k]=localStorage.getItem(k)}}catch(e){}return o}
+ const normP=v=>{try{const f=o=>o&&typeof o==='object'&&!Array.isArray(o)?Object.keys(o).sort().reduce((a,k)=>(a[k]=f(o[k]),a),{}):o;return JSON.stringify(f(JSON.parse(v)))}catch(e){return v}};
+ function mergeStats(x,y){try{const a=JSON.parse(x)||{},b=JSON.parse(y)||{},o={};
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)]).values()){
+   if(k==='fails'){o.fails={};const fa=a.fails||{},fb=b.fails||{};for(const f of new Set([...Object.keys(fa),...Object.keys(fb)]).values())o.fails[f]=Math.max(Number(fa[f])||0,Number(fb[f])||0)}
+   else if(k==='firstPlay'){const v=[a[k],b[k]].filter(n=>n>0);o[k]=v.length?Math.min(...v):0}
+   else o[k]=Math.max(Number(a[k])||0,Number(b[k])||0)}
+  return normP(JSON.stringify(o))}catch(e){return x}}
+ function mergeMaps(a,b){const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];
+  if(x==null)o[k]=y;else if(y==null)o[k]=x;
+  else if(k==='progress'){try{const p=JSON.parse(x),q=JSON.parse(y),m={};for(const f of new Set([...Object.keys(p),...Object.keys(q)]).values())m[f]=Math.max(Number(p[f])||0,Number(q[f])||0);o[k]=normP(JSON.stringify(m))}catch(e){o[k]=x}}
+  else if(k==='stats')o[k]=mergeStats(x,y);
+  else if(k==='tutorial')o[k]='1';
+  else o[k]=String(Math.max(Number(x)||0,Number(y)||0))}return o}
+ function apply(m){let changed=false;for(const [k,v] of Object.entries(m)){
+  const key=k==='progress'?'realPunch.progress.v1':k==='tutorial'?'rp_tutorial_done':k==='stats'?SK:k;
+  const cur=ls(key);if(((k==='progress'||k==='stats')?normP(cur):cur)!==v){ls(key,v);changed=true}}return changed}
+ async function syncNow(){
+  if(!online())return false;
+  const remote=(await db('/players/'+code+'/data'))||{};
+  const merged=mergeMaps(collect(),remote);
+  const changed=apply(merged);
+  let st;try{st=JSON.parse(merged.stats)}catch(e){}
+  await db('/players/'+code,'PATCH',{data:merged,stats:st,name:clean(ls('rp_player_name')),pid:pid,ts:Date.now()});
+  return changed;
+ }
+ let t=null;const scheduleSync=()=>{clearTimeout(t);t=setTimeout(()=>{syncNow().catch(e=>console.warn('Sync failed',e))},3000)};
+ /* ---------- leaderboard ---------- */
+ async function submit(type,score,level){
+  if(!online()||!TYPES.includes(type))return;
+  const k='rp_online_sent_'+type;if(!(score>(Number(ls(k))||0)))return;
+  try{await db('/scores/'+type+'/'+pid,'PUT',{name:display(),score:Math.floor(score),level:level||0,ts:Date.now()});ls(k,String(Math.floor(score)))}catch(e){console.warn('Score upload failed',e)}
+ }
+ async function top(type){
+  const r=await fetch(DB_URL+'/scores/'+type+'.json?orderBy="score"&limitToLast=20');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const o=(await r.json())||{};return Object.entries(o).map(([id,v])=>({id,...v})).sort((a,b)=>b.score-a.score);
+ }
+ let tab='quick';
+ async function showBoard(){
+  const list=$('rpLbList'),msg=$('rpLbMsg');list.innerHTML='';
+  if(!online()){msg.textContent='Online leaderboard is not set up yet.';return}
+  msg.textContent='Loading…';
+  try{const rows=await top(tab);msg.textContent=rows.length?'':'No scores yet — be the first!';
+   rows.forEach((r,i)=>{const d=document.createElement('div');if(r.id===pid)d.className='me';
+    const a=document.createElement('span'),b=document.createElement('b');a.textContent=(i+1)+'. '+clean(r.name);b.textContent=r.score;d.append(a,b);list.append(d)})
+  }catch(e){msg.textContent='Could not load scores. Check your internet.'}
+ }
+ /* ---------- profile ---------- */
+ const pmsg=s=>{$('rpPfMsg').textContent=s};
+ function refreshProfile(){
+  $('rpPfAssigned').textContent=display();$('rpPfCode').textContent=code;$('rpPfName').value=clean(ls('rp_player_name'));
+  const u=ls('rp_username');$('rpPfUser').textContent=u?'· logged in as '+u:'';
+  $('rpPfAuth').style.display=authOn()?'flex':'none';
+ }
+ const authMsg=e=>{const m=String(e&&e.message);
+  if(m.startsWith('EMAIL_EXISTS'))return 'That username is taken.';
+  if(m.startsWith('WEAK_PASSWORD'))return 'Password must be at least 6 characters.';
+  if(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m))return 'Wrong username or password.';
+  if(m==='NOACCOUNT')return 'This login has no saved progress.';
+  return 'Could not connect. Check your internet.'};
+ async function authCall(kind,u,p){
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.toLowerCase()+'@realpunch.app',password:p,returnSecureToken:true})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'ERR');return j;
+ }
+ const creds=()=>{const u=$('rpPfU').value.trim(),p=$('rpPfP').value;if(!/^[a-z0-9_]{3,16}$/i.test(u)){pmsg('Username: 3–16 letters, numbers or _');return null}return {u,p}};
+ /* ---------- wiring ---------- */
+ $('rpLbClose').onclick=()=>{$('rpLb').style.display='none'};
+ $('rpPfClose').onclick=()=>{$('rpPf').style.display='none'};
+ document.querySelectorAll('#rpLb .tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('#rpLb .tabs button').forEach(x=>x.classList.toggle('on',x===b));showBoard()});
+ $('rpPfNameSave').onclick=async()=>{
+  ls('rp_player_name',clean($('rpPfName').value));refreshProfile();pmsg('Name saved.');
+  if(!online())return;
+  for(const ty of TYPES){if(ls('rp_online_sent_'+ty))try{await db('/scores/'+ty+'/'+pid,'PATCH',{name:display()})}catch(e){}}
+  syncNow().catch(()=>{});
+ };
+ $('rpPfCopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);pmsg('Code copied.')}catch(e){pmsg('Could not copy — please write it down.')}};
+ $('rpPfRestoreBtn').onclick=async()=>{
+  if(!online()){pmsg('Online backup is not set up yet.');return}
+  const c=$('rpPfRestore').value.toUpperCase().replace(/\s/g,'');
+  if(!/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)){pmsg('Code looks like K7M2-9QXA');return}
+  pmsg('Restoring…');
+  try{const rec=await db('/players/'+c);if(!rec){pmsg('Code not found.');return}
+   ls('rp_code',c);code=c;if(rec.pid){pid=rec.pid;ls('rp_pid',pid)}if(rec.name&&!ls('rp_player_name'))ls('rp_player_name',rec.name);
+   await syncNow();location.reload();
+  }catch(e){pmsg('Could not connect. Check your internet.')}
+ };
+ $('rpPfSignup').onclick=async()=>{const c=creds();if(!c)return;pmsg('Creating login…');
+  try{const j=await authCall('signUp',c.u,c.p);await db('/accounts/'+j.localId,'PUT',{code,user:c.u},j.idToken);
+   ls('rp_username',c.u);$('rpPfP').value='';refreshProfile();pmsg('Done! You can now log in on any phone.');syncNow().catch(()=>{});
+  }catch(e){pmsg(authMsg(e))}};
+ $('rpPfLogin').onclick=async()=>{const c=creds();if(!c)return;pmsg('Logging in…');
+  try{const j=await authCall('signInWithPassword',c.u,c.p);const acc=await db('/accounts/'+j.localId,'GET',undefined,j.idToken);
+   if(!acc||!acc.code)throw new Error('NOACCOUNT');
+   ls('rp_code',acc.code);code=acc.code;ls('rp_username',c.u);
+   const rec=await db('/players/'+code);if(rec&&rec.pid){pid=rec.pid;ls('rp_pid',pid)}if(rec&&rec.name&&!ls('rp_player_name'))ls('rp_player_name',rec.name);
+   await syncNow();location.reload();
+  }catch(e){pmsg(authMsg(e))}};
+ const tb=$('tutorialBtn');
+ if(tb){const mk=(id,txt,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=txt;b.className=tb.className;b.style.cssText=tb.style.cssText;b.onclick=fn;return b};
+  const lb=mk('rpLbBtn','🌐 LEADERBOARD',()=>{$('rpLb').style.display='flex';showBoard()});
+  const pf=mk('rpPfBtn','👤 PROFILE & BACKUP',()=>{refreshProfile();pmsg('');$('rpPf').style.display='flex'});
+  tb.after(lb);lb.after(pf)}
+ /* ---------- simple analytics (stored in the player's own record) ---------- */
+ const stats=()=>{try{const o=JSON.parse(ls(SK)||'null');if(o&&typeof o==='object')return o}catch(e){}return {}};
+ const saveStats=o=>ls(SK,JSON.stringify(o));
+ try{const o=stats();if(!o.firstPlay)o.firstPlay=Date.now();
+  if(!sessionStorage.getItem('rp_open_counted')){sessionStorage.setItem('rp_open_counted','1');o.opens=(o.opens||0)+1}saveStats(o)}catch(e){}
+ let lastTok=null,lastLost=false;
+ function record(won){try{
+  const tok=typeof rpFightToken!=='undefined'?rpFightToken:Date.now(),o=stats();o.fights=o.fights||0;o.wins=o.wins||0;o.losses=o.losses||0;o.fails=o.fails||{};
+  const key=(typeof rpControlChoice!=='undefined'?rpControlChoice:'')+'_'+(typeof rpFightType!=='undefined'?rpFightType:'')+'_'+(typeof rpLevel!=='undefined'?rpLevel:0);
+  if(tok!==lastTok){lastTok=tok;o.fights++;if(won){o.wins++;lastLost=false}else{o.losses++;o.fails[key]=(o.fails[key]||0)+1;lastLost=true}}
+  else if(won&&lastLost){o.wins++;lastLost=false}
+  saveStats(o)}catch(e){}}
+ setInterval(()=>{try{if(typeof run!=='undefined'&&run&&!document.hidden){const o=stats();o.playSec=(o.playSec||0)+5;saveStats(o)}}catch(e){}},5000);
+ /* ad counters: taps on the continue button, ads earned, ads unavailable */
+ const bump=k=>{try{const o=stats();o[k]=(o[k]||0)+1;saveStats(o)}catch(e){}};
+ const adBtn=$('watchAdContinue');if(adBtn)adBtn.addEventListener('click',()=>bump('adTaps'));
+ /* optional "watch ad for bonus score" button on the win screen (same rewarded ad unit).
+    The bonus is shown on the result screen only; it is not added to best scores or the leaderboard. */
+ let bonusPending=false,lastScore=0,bonusTok=null,bonusClaimed=null;
+ const bonusBtn=document.createElement('button');
+ if(adBtn){bonusBtn.id='rpBonusAd';bonusBtn.type='button';bonusBtn.className=adBtn.className;bonusBtn.style.cssText=adBtn.style.cssText;bonusBtn.style.display='none';adBtn.after(bonusBtn)}
+ const bonusLabel='🎁 WATCH AD · +50% BONUS SCORE';
+ function bonusOffer(won,score){lastScore=score;bonusTok=typeof rpFightToken!=='undefined'?rpFightToken:0;
+  setTimeout(()=>{if(!adBtn)return;const show=!!won&&bonusClaimed!==bonusTok;bonusBtn.style.display=show?'block':'none';if(show){bonusBtn.disabled=false;bonusBtn.textContent=bonusLabel}},0)}
+ bonusBtn.onclick=()=>{
+  if(bonusPending)return;
+  if(!window.RewardedAds||typeof window.RewardedAds.showRewardedAd!=='function'){bonusBtn.textContent='ADS AVAILABLE IN ANDROID APP ONLY';return}
+  bump('bonusTaps');bonusPending=true;bonusBtn.disabled=true;bonusBtn.textContent='LOADING AD…';
+  try{window.RewardedAds.showRewardedAd()}catch(e){window.rpRewardedAdResult('unavailable')}};
+ function bonusResult(st){
+  bonusBtn.disabled=false;
+  if(st==='earned'){const amt=Math.round(lastScore*0.5);bonusClaimed=bonusTok;bonusBtn.disabled=true;bonusBtn.textContent='🎁 BONUS CLAIMED +'+amt;
+   const bd=$('rpScoreBreakdown');if(bd){const d=document.createElement('div');d.style.cssText='margin-top:6px;color:#7dffb0;font-size:16px';d.innerHTML='🎁 Ad bonus: <b>+'+amt+'</b> · Total with bonus: <b>'+(lastScore+amt)+'</b>';bd.appendChild(d)}}
+  else bonusBtn.textContent=st==='unavailable'?'AD UNAVAILABLE · TRY AGAIN':bonusLabel}
+ if(typeof window.rpRewardedAdResult==='function'){const g=window.rpRewardedAdResult;window.rpRewardedAdResult=function(st){
+  if(bonusPending){bonusPending=false;bump(st==='earned'?'bonusEarned':st==='unavailable'?'bonusUnavailable':'bonusDismissed');scheduleSync();bonusResult(st);return}
+  bump(st==='earned'?'adEarned':st==='unavailable'?'adUnavailable':'adDismissed');scheduleSync();return g.apply(this,arguments)}}
+ /* upload after every fight (hooks the existing progress.finish call) */
+ if(typeof RPProgress!=='undefined'){const f=RPProgress.finish;RPProgress.finish=function(score,won){const out=f.apply(this,arguments);
+  try{record(won);bonusOffer(won,score);submit(typeof rpFightType!=='undefined'?rpFightType:'',score,typeof rpLevel!=='undefined'?rpLevel:0);scheduleSync()}catch(e){}return out}}
+ /* silent sync at start; reload once if newer progress came from the server */
+ if(online())setTimeout(async()=>{try{if(await syncNow()&&!sessionStorage.getItem('rp_sync_reload')){sessionStorage.setItem('rp_sync_reload','1');location.reload()}}catch(e){}},1500);
+ return {submit,syncNow};
+})();
+</script>
+
 </body>
 </html>
