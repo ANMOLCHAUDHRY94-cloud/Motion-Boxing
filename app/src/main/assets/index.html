@@ -1450,7 +1450,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #rpLbList{width:min(380px,94vw);display:flex;flex-direction:column;gap:4px}
 #rpLbList div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:#14223a}
 #rpLbList div.me{background:#7a5a10;color:#ffe26b;font-weight:800}
-/* Leaderboard & Profile: game ki menu theme */
+/* Leaderboard & Profile: match the game menu theme */
 #rpLb.rpPanel,#rpPf.rpPanel{background:radial-gradient(ellipse at 50% 15%,#20375b,#101c33 55%,#080e1e 100%)!important}
 #rpLb h2,#rpPf h2{font-size:clamp(24px,6vw,34px);font-weight:1000;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 0 14px #3fa4ff88,0 3px 0 #0a1a33}
 #rpLb .box,#rpPf .box{background:linear-gradient(180deg,#1a2e52,#101d36);border:1px solid #3d6aa8;box-shadow:inset 0 1px 0 #ffffff1f,0 8px 18px #0007}
@@ -1680,7 +1680,7 @@ setInterval(fit,2500);})();</script>
 <div id="rpReview">
   <div class="box">
     <h3>Enjoying Real Punch?</h3>
-    <p>Aapki raay se game aur behtar banegi.</p>
+    <p>Your feedback helps us make the game better.</p>
     <div class="row">
       <button class="no" id="rpRevNo">Not really</button>
       <button id="rpRevYes">Yes!</button>
@@ -1692,8 +1692,8 @@ setInterval(fit,2500);})();</script>
 (function () {
   var KEY_LAST = 'rp_review_last_ask';
   var KEY_DONE = 'rp_review_done';
-  var GAP_MS = 3 * 24 * 60 * 60 * 1000; // 3 din
-  var MIN_WINS = 3;                       // total 3 jeet ke baad hi poochhein (saved stats se)
+  var GAP_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+  var MIN_WINS = 3;                       // ask only after 3 total wins (from saved stats)
   var STATS_KEY = 'rp_stats_v1';
 
   function getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1719,9 +1719,15 @@ setInterval(fit,2500);})();</script>
 
   document.getElementById('rpRevYes').onclick = function () {
     markAsked();
-    setItem(KEY_DONE, '1');
     close();
-    try { window.RPReview && window.RPReview.requestReview(); } catch (e) {}
+    try {
+      if (window.RPReview && window.RPReview.requestReview) {
+        window.RPReview.requestReview();
+        return;
+      }
+    } catch (e) {}
+    // No Android bridge (browser/test): open the Play Store listing
+    window.open('https://play.google.com/store/apps/details?id=com.motionboxing.game', '_blank');
   };
 
   document.getElementById('rpRevNo').onclick = function () {
