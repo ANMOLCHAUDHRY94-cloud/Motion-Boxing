@@ -1445,10 +1445,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #rpLevelGrid button{height:auto!important;min-height:76px!important;padding:9px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px;line-height:1.25!important;overflow-wrap:anywhere;word-break:normal;overflow:hidden}
 #rpLevelGrid button small{margin:0!important;line-height:1.2!important}
 #rpLevelSelect{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:max(48px,calc(env(safe-area-inset-bottom,0px) + 32px))!important}
-#menu #rpLbBtn,#menu #rpPfBtn{width:100%!important;max-width:none!important;margin:0!important;transform:none!important;align-self:stretch!important}
+#menu #rpLbBtn,#menu #rpPfBtn,#menu #rpRateBtn{width:100%!important;max-width:none!important;margin:0!important;transform:none!important;align-self:stretch!important}
+#menu #rpRateBtn{background:linear-gradient(110deg,#b47b2e,#edbd65,#a66a26)!important;color:#24170d!important;border-color:#ffe1a1!important}
 #rpLbList{width:min(380px,94vw);display:flex;flex-direction:column;gap:4px}
 #rpLbList div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:#14223a}
 #rpLbList div.me{background:#7a5a10;color:#ffe26b;font-weight:800}
+/* Leaderboard & Profile: game ki menu theme */
+#rpLb.rpPanel,#rpPf.rpPanel{background:radial-gradient(ellipse at 50% 15%,#20375b,#101c33 55%,#080e1e 100%)!important}
+#rpLb h2,#rpPf h2{font-size:clamp(24px,6vw,34px);font-weight:1000;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 0 14px #3fa4ff88,0 3px 0 #0a1a33}
+#rpLb .box,#rpPf .box{background:linear-gradient(180deg,#1a2e52,#101d36);border:1px solid #3d6aa8;box-shadow:inset 0 1px 0 #ffffff1f,0 8px 18px #0007}
+#rpLbList div{border:1px solid #2a4a7a}
+#rpLbList div.me{border-color:#ffe1a1}
+.rpPanel .back{background:linear-gradient(180deg,#42516a,#2b374d)!important;border:1px solid #8aa6cf!important}
+.rpPanel .tabs button.on{background:linear-gradient(180deg,#2b8cff,#1f6fe0)!important;border-color:#a8eaff!important}
+.rpPanel h3{color:#ffd34b!important}
 </style>
 <div class="rpPanel" id="rpLb">
 <h2>🌐 LEADERBOARD</h2>
@@ -1643,7 +1653,7 @@ const RPOnline=(()=>{
   bump(st==='earned'?'adEarned':st==='unavailable'?'adUnavailable':'adDismissed');scheduleSync();return g.apply(this,arguments)}}
  /* upload after every fight (hooks the existing progress.finish call) */
  if(typeof RPProgress!=='undefined'){const f=RPProgress.finish;RPProgress.finish=function(score,won){const out=f.apply(this,arguments);
-  try{record(won);bonusOffer(won,score);submit(typeof rpFightType!=='undefined'?rpFightType:'',score,typeof rpLevel!=='undefined'?rpLevel:0);scheduleSync()}catch(e){}return out}}
+  try{record(won);setTimeout(function(){window.rpMaybeAskReview&&window.rpMaybeAskReview(won)},1500);bonusOffer(won,score);submit(typeof rpFightType!=='undefined'?rpFightType:'',score,typeof rpLevel!=='undefined'?rpLevel:0);scheduleSync()}catch(e){}return out}}
  /* silent sync at start; reload once if newer progress came from the server */
  if(online())setTimeout(async()=>{try{if(await syncNow()&&!sessionStorage.getItem('rp_sync_reload')){sessionStorage.setItem('rp_sync_reload','1');location.reload()}}catch(e){}},1500);
  return {submit,syncNow};
@@ -1656,5 +1666,110 @@ function fit(){try{if(getComputedStyle(m).display==='none')return;m.classList.re
 if(m.scrollHeight>m.clientHeight+6)m.classList.add('rpTight');}catch(e){}}
 window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);window.addEventListener('load',function(){fit();setTimeout(fit,600);setTimeout(fit,1800)});
 setInterval(fit,2500);})();</script>
+
+<style>
+#rpReview{display:none;position:fixed;inset:0;z-index:50;background:#060b19e9;align-items:center;justify-content:center;padding:20px}
+#rpReview .box{background:#15233d;border:1px solid #5f94d0;border-radius:16px;padding:22px;max-width:340px;width:100%;text-align:center;color:#fff}
+#rpReview h3{margin:0 0 8px;font-size:22px}
+#rpReview p{color:#bac6da;margin:0 0 16px;font-size:15px}
+#rpReview .row{display:flex;gap:10px}
+#rpReview button{flex:1;padding:12px;font-size:15px}
+#rpReview .no{background:#394960}
+</style>
+
+<div id="rpReview">
+  <div class="box">
+    <h3>Enjoying Real Punch?</h3>
+    <p>Aapki raay se game aur behtar banegi.</p>
+    <div class="row">
+      <button class="no" id="rpRevNo">Not really</button>
+      <button id="rpRevYes">Yes!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY_LAST = 'rp_review_last_ask';
+  var KEY_DONE = 'rp_review_done';
+  var GAP_MS = 3 * 24 * 60 * 60 * 1000; // 3 din
+  var MIN_WINS = 3;                       // total 3 jeet ke baad hi poochhein (saved stats se)
+  var STATS_KEY = 'rp_stats_v1';
+
+  function getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function totalWins() {
+    try {
+      var o = JSON.parse(getItem(STATS_KEY) || 'null');
+      return (o && o.wins) || 0;
+    } catch (e) { return 0; }
+  }
+
+  function canAsk() {
+    if (getItem(KEY_DONE) === '1') return false;
+    if (totalWins() < MIN_WINS) return false;
+    var last = parseInt(getItem(KEY_LAST) || '0', 10);
+    return Date.now() - last >= GAP_MS;
+  }
+
+  function markAsked() { setItem(KEY_LAST, String(Date.now())); }
+
+  function close() { document.getElementById('rpReview').style.display = 'none'; }
+
+  document.getElementById('rpRevYes').onclick = function () {
+    markAsked();
+    setItem(KEY_DONE, '1');
+    close();
+    try { window.RPReview && window.RPReview.requestReview(); } catch (e) {}
+  };
+
+  document.getElementById('rpRevNo').onclick = function () {
+    markAsked();
+    close();
+    window.open('mailto:Gamingstudiopa@gmail.com?subject=Real%20Punch%20Feedback');
+  };
+
+  window.rpMaybeAskReview = function (won) {
+    if (!canAsk()) return;
+    markAsked();
+    document.getElementById('rpReview').style.display = 'flex';
+  };
+})();
+</script>
+
+<script>
+(function () {
+  var PLAY_URL = 'https://play.google.com/store/apps/details?id=com.motionboxing.game';
+
+  function openStore() {
+    try {
+      if (window.RPReview && window.RPReview.openStore) {
+        window.RPReview.openStore();
+        return;
+      }
+    } catch (e) {}
+    window.open(PLAY_URL, '_blank');
+  }
+
+  var menu = document.getElementById('menu');
+  if (!menu || document.getElementById('rpRateBtn')) return;
+
+  var btn = document.createElement('button');
+  btn.id = 'rpRateBtn';
+  btn.type = 'button';
+  btn.textContent = '⭐ RATE US ON PLAY STORE';
+  btn.onclick = openStore;
+
+  var anchor = document.getElementById('rpPfBtn') || document.getElementById('tutorialBtn');
+  if (anchor) {
+    btn.className = anchor.className;
+    btn.style.cssText = anchor.style.cssText;
+    anchor.after(btn);
+  } else {
+    menu.appendChild(btn);
+  }
+})();
+</script>
 </body>
 </html>
