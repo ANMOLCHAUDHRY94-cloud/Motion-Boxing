@@ -2,6 +2,8 @@ package com.motionboxing.game;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -40,7 +42,7 @@ public class MainActivity extends Activity {
     private static final String ASSET_PATH_PREFIX = "/assets/";
 
     // Production Rewarded Ad Unit ID for Real Punch: Motion Boxing.
-    private static final String TEST_REWARDED_UNIT = "ca-app-pub-1884949236258434/5835158797";
+    private static final String TEST_REWARDED_UNIT = "ca-app-pub-8123574365675777/7142296215";
 
     private static final int CAMERA_CODE = 1001;
 
@@ -93,11 +95,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean adLoading = false;
+    private int adRetry = 0;
+    private final android.os.Handler adHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+
     private void loadRewarded() {
+        if (adLoading || rewardedAd != null) return;
+        adLoading = true;
         RewardedAd.load(this, TEST_REWARDED_UNIT, new AdRequest.Builder().build(),
             new RewardedAdLoadCallback() {
-                @Override public void onAdLoaded(RewardedAd ad) { rewardedAd = ad; }
-                @Override public void onAdFailedToLoad(LoadAdError error) { rewardedAd = null; }
+                @Override public void onAdLoaded(RewardedAd ad) { rewardedAd = ad; adLoading = false; adRetry = 0; }
+                @Override public void onAdFailedToLoad(LoadAdError error) {
+                    rewardedAd = null;
+                    adLoading = false;
+                    android.util.Log.w("RealPunchAds", "Rewarded load failed: " + error.getCode() + " " + error.getMessage());
+                    // Retry a few times (20s, 40s, ...) so a temporary no-fill does not leave the button dead.
+                    if (adRetry < 5) {
+                        adRetry++;
+                        adHandler.postDelayed(MainActivity.this::loadRewarded, 20000L * adRetry);
+                    }
+                }
             });
     }
 
@@ -182,6 +199,20 @@ public class MainActivity extends Activity {
                 });
             }
         }, "RewardedAds");
+
+        // Store / review bridge used by the "Rate us on Play Store" button and the review prompt.
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void openStore() {
+                runOnUiThread(MainActivity.this::openPlayStoreListing);
+            }
+            @JavascriptInterface public void requestReview() {
+                runOnUiThread(MainActivity.this::openPlayStoreListing);
+            }
+            @JavascriptInterface public void openStoreFor(String pkg) {
+                if (pkg == null || !pkg.matches("^[a-zA-Z0-9_.]+$")) return;
+                runOnUiThread(() -> openPlayStoreListing(pkg));
+            }
+        }, "RPReview");
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -306,6 +337,22 @@ public class MainActivity extends Activity {
             webView = null;
         }
         super.onDestroy();
+    }
+
+    /** Opens this app's Play Store page (Play app first, browser as fallback). */
+    private void openPlayStoreListing() {
+        openPlayStoreListing(getPackageName());
+    }
+
+    private void openPlayStoreListing(String pkg) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
+        } catch (ActivityNotFoundException e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+            } catch (ActivityNotFoundException ignored) { }
+        }
     }
 
     // ---------------------------------------------------------------------
