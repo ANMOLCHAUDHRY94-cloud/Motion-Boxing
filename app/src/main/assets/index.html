@@ -1916,10 +1916,12 @@ setInterval(fit,2500);})();</script>
 
  // Santa look: white beard and red hat with white trim, attached to the boxer's head.
  window.rpSantaLook=function(model){
+  function dbg(t){var d=document.getElementById('santaDbg');if(!d){d=document.createElement('div');d.id='santaDbg';d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:rgba(0,0,0,.75);color:#ffd;font:12px monospace;padding:4px 6px;border-radius:6px;max-width:70vw;pointer-events:none';document.body.appendChild(d)}d.textContent='SANTA: '+t}
   // The boxer is never edited. In Santa mode the Santa rig replaces it visually; the boxer is only hidden.
   if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);window.rpSantaGroup=null;window.rpSantaMixer=null;window.rpSantaJab=null}
-  if(!window.rpXmas){model.visible=true;return}
-  if(!window.THREE||!window.rpScene||!window.FBXLoader)return;
+  if(!window.rpXmas){model.visible=true;dbg('off');return}
+  if(!window.THREE||!window.rpScene||!window.FBXLoader){dbg('three not ready: '+[!!window.THREE,!!window.rpScene,!!window.FBXLoader].join(','));return}
+  dbg('building');
   const THREE=window.THREE;
   model.updateMatrixWorld(true);
   const boxBox=new THREE.Box3().setFromObject(model);
@@ -1934,6 +1936,7 @@ setInterval(fit,2500);})();</script>
   model.visible=false;
   new window.FBXLoader().load('./santa_jab.fbx',function(obj){
    if(window.rpSantaGroup!==holder)return; // a newer fight replaced this one
+   dbg('loaded, placing');
    // scale the Mixamo rig to the boxer's height, stand it on the same floor point
    const sb=new THREE.Box3().setFromObject(obj);
    const sh=sb.max.y-sb.min.y;
@@ -1980,7 +1983,7 @@ setInterval(fit,2500);})();</script>
     if(head){head.getWorldPosition(hp);headGroup.position.copy(hp);headGroup.quaternion.copy(model.quaternion)}
     requestAnimationFrame(follow);
    })();
-  },undefined,function(e){console.warn('Santa model failed to load',e)});
+  },undefined,function(e){dbg('LOAD ERROR '+(e&&e.message||e));console.warn('Santa model failed to load',e)});
  };
  window.rpOnEnemyAttack=function(){
   const a=window.rpSantaJab;
