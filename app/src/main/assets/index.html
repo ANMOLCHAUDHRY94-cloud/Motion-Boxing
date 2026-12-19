@@ -980,7 +980,7 @@ try {
      }
    };
    window.__rpKitUpdate();
-   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;
+   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model; try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
    /* V6.15: procedural boxing animation on the real FBX skeleton. Bones are aimed at world-space directions, so it works whatever the rig's local axes are. */
    try{
     const ARM={'-1':{u:findBone('Right','Arm'),f:findBone('Right','ForeArm'),h:findBone('Right','Hand')},'1':{u:findBone('Left','Arm'),f:findBone('Left','ForeArm'),h:findBone('Left','Hand')}};
@@ -1850,5 +1850,105 @@ setInterval(fit,2500);})();</script>
   document.head.appendChild(st);
 })();
 </script>
+
+<script id="xmas-mode">
+(function(){
+ const UNLOCK='mb_xmas_unlocked', ON='mb_xmas_on';
+ let xmasPending=false;
+ const btn=document.createElement('button');
+ function get(k){try{return localStorage.getItem(k)==='1'}catch(e){return false}}
+ function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
+ function unlocked(){return true} /* TEST BUILD: ad skipped */
+ function isOn(){return get(ON)}
+ function setOn(v){window.rpXmas=!!v;put(ON,v)}
+ function label(){
+  if(!unlocked())return '🔒 CHRISTMAS MODE · WATCH AD TO UNLOCK';
+  return isOn()?'🎄 CHRISTMAS MODE: ON (tap to turn off)':'🎄 CHRISTMAS MODE: OFF (tap to turn on)';
+ }
+ function cardLabel(){
+  if(!unlocked())return '🎄 SANTA MODE · WATCH AD TO PLAY';
+  return isOn()?'🎄 SANTA MODE: ON (tap to turn off)':'🎄 SANTA MODE: OFF (tap to turn on)';
+ }
+ function paint(t){if(btn)btn.textContent=t||label();document.querySelectorAll('.rpSantaCard').forEach(function(c){c.textContent=t||cardLabel()})}
+ setOn(unlocked()&&isOn());
+ paint();
+ if(btn)btn.onclick=function(){
+  if(!unlocked()){
+   if(xmasPending)return;
+   if(!window.RewardedAds||typeof window.RewardedAds.showRewardedAd!=='function'){paint('ADS AVAILABLE IN ANDROID APP ONLY');return}
+   xmasPending=true;paint('LOADING AD…');
+   try{window.RewardedAds.showRewardedAd()}catch(e){xmasPending=false;paint('AD UNAVAILABLE · TRY AGAIN')}
+   return;
+  }
+  setOn(!isOn());paint();
+ };
+ // Chain onto the existing rewarded-ad callback; only handle our own request here.
+ const prev=window.rpRewardedAdResult;
+ window.rpRewardedAdResult=function(st){
+  if(xmasPending){
+   xmasPending=false;
+   if(st==='earned'){put(UNLOCK,true);setOn(true);paint('🎄 CHRISTMAS MODE UNLOCKED!');setTimeout(function(){paint()},2000)}
+   else paint(st==='unavailable'?'AD UNAVAILABLE · TRY AGAIN':label());
+   return;
+  }
+  return prev&&prev.apply(this,arguments);
+ };
+
+ // Christmas colours for the Santa card (red body, green border, white text)
+ const xmasCSS=document.createElement('style');
+ xmasCSS.textContent='#rpLevelSelect #rpLevelGrid button.rpSantaCard,#rpLevelSelect #rpLevelGrid button.rpSantaCard:not(:disabled),#rpLevelSelect #rpLevelGrid button.rpSantaCard:hover{background:linear-gradient(115deg,#8e0000,#d32f2f 55%,#8e0000)!important;border:3px solid #fff!important;color:#fff!important;font-weight:900!important;box-shadow:0 0 0 3px #b71c1c inset,0 0 14px rgba(255,255,255,.45)!important;opacity:1!important;text-shadow:0 1px 2px #0008;border-radius:18px!important}';
+ document.head.appendChild(xmasCSS);
+ // Santa card at the top of the level-select grid (quick, classic, endurance; one- and two-hand)
+ const origShowLevels=window.rpShowLevels;
+ window.rpShowLevels=function(){
+  const r=origShowLevels.apply(this,arguments);
+  const grid=document.getElementById('rpLevelGrid');
+  if(grid&&!grid.querySelector('.rpSantaCard')){
+   const c=document.createElement('button');
+   c.type='button';c.className='rpSantaCard';
+   c.style.gridColumn='1 / -1';
+   c.textContent=cardLabel();
+   c.onclick=function(){if(btn.onclick)btn.onclick()};
+   grid.insertBefore(c,grid.firstChild);
+  }
+  return r;
+ };
+
+ // Santa look: white beard and red hat with white trim, attached to the boxer's head.
+ window.rpSantaLook=function(model){
+  if(!window.rpXmas||typeof THREE==='undefined')return;
+  let headBone=null;
+  model.traverse(function(o){if(!headBone&&o.isBone&&/Head$/i.test(o.name))headBone=o});
+  if(!headBone)return;
+  const box=new THREE.Box3().setFromObject(model);
+  const r=(box.max.y-box.min.y)*0.075;
+  const group=new THREE.Group();
+  const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  const red=new THREE.MeshStandardMaterial({color:0xc62828,roughness:0.7});
+  const beard=new THREE.Mesh(new THREE.SphereGeometry(r*1.0,20,16),white);
+  beard.scale.set(1.1,0.9,0.8);beard.position.set(0,-r*0.2,r*0.55);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(r*1.15,r*1.15,r*0.35,24),white);
+  brim.position.set(0,r*1.25,0);
+  const hat=new THREE.Mesh(new THREE.ConeGeometry(r*0.95,r*1.6,24),red);
+  hat.position.set(r*0.2,r*2.0,-r*0.1);hat.rotation.z=-0.35;
+  const pom=new THREE.Mesh(new THREE.SphereGeometry(r*0.25,12,10),white);
+  pom.position.set(r*0.6,r*2.75,-r*0.2);
+  group.add(beard,brim,hat,pom);
+  scene.add(group);
+  const headPos=new THREE.Vector3();
+  (function sync(){
+   headBone.getWorldPosition(headPos);
+   group.position.copy(headPos);
+   group.quaternion.copy(model.quaternion);
+   requestAnimationFrame(sync);
+  })();
+ };
+})();
+</script>
+<style id="menu-spacing">
+#menu{gap:12px!important;justify-content:safe center!important;overflow-y:auto!important}
+#menu #one,#menu #two{min-height:0!important;padding:16px 15px!important;font-size:18px!important}
+#menu #one small,#menu #two small{font-size:13px!important;margin-top:6px!important}
+</style>
 </body>
 </html>
