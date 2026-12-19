@@ -1951,7 +1951,7 @@ setInterval(fit,2500);})();</script>
    window.rpSantaMixer=mixer;window.rpSantaJab=jab;
    mixer.update(0);obj.updateMatrixWorld(true);
    // bones by name (works with mixamorig: or mixamorig_)
-   const bones={};obj.traverse(function(o){if(o.isBone){bones[o.name.replace(/^mixamorig[:_]/,'')]=o}});
+   const bones={};obj.traverse(function(o){if(o.isBone){bones[o.name.replace(/^mixamorig[:_]?/,'')]=o}});
    const bind={};['LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(function(n){if(bones[n])bind[n]=bones[n].quaternion.clone()});
    const wp=function(bn){const v=new T.Vector3();if(bones[bn]){bones[bn].getWorldPosition(v)}else{dbg('no bone '+bn+': '+Object.keys(bones).slice(0,10).join(','));model.getWorldPosition(v)}return v};
    const headP=wp('Head'), topP=bones['HeadTop_End']?wp('HeadTop_End'):headP.clone().add(new T.Vector3(0,targetH*0.1,0));
