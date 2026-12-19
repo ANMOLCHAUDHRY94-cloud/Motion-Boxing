@@ -980,7 +980,7 @@ try {
      }
    };
    window.__rpKitUpdate();
-   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model; try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
+   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;window.rpBotModel=model; try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
    /* V6.15: procedural boxing animation on the real FBX skeleton. Bones are aimed at world-space directions, so it works whatever the rig's local axes are. */
    try{
     const ARM={'-1':{u:findBone('Right','Arm'),f:findBone('Right','ForeArm'),h:findBone('Right','Hand')},'1':{u:findBone('Left','Arm'),f:findBone('Left','ForeArm'),h:findBone('Left','Hand')}};
@@ -1860,7 +1860,7 @@ setInterval(fit,2500);})();</script>
  function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
  function unlocked(){return true} /* TEST BUILD: ad skipped */
  function isOn(){return get(ON)}
- function setOn(v){window.rpXmas=!!v;put(ON,v)}
+ function setOn(v){window.rpXmas=!!v;put(ON,v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
  function label(){
   if(!unlocked())return '🔒 CHRISTMAS MODE · WATCH AD TO UNLOCK';
   return isOn()?'🎄 CHRISTMAS MODE: ON (tap to turn off)':'🎄 CHRISTMAS MODE: OFF (tap to turn on)';
