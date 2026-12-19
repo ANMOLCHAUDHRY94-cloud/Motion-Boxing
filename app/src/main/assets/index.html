@@ -1918,7 +1918,7 @@ setInterval(fit,2500);})();</script>
  window.rpSantaLook=function(model){
   function dbg(t){var d=document.getElementById('santaDbg');if(!d){d=document.createElement('div');d.id='santaDbg';d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:rgba(0,0,0,.75);color:#ffd;font:12px monospace;padding:4px 6px;border-radius:6px;max-width:70vw;pointer-events:none';document.body.appendChild(d)}d.textContent='SANTA: '+t}
   // clear the previous Santa (scene objects are removed, the boxer is untouched)
-  if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);(window.rpSantaExtras||[]).forEach(function(o){window.rpScene.remove(o)});window.rpSantaExtras=[];window.rpSantaGroup=null;window.rpSantaMixer=null;window.rpSantaJab=null}
+  if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);(window.rpSantaExtras||[]).forEach(function(o){window.rpScene.remove(o)});window.rpSantaExtras=[];window.rpSantaGroup=null;window.rpSantaMixer=null;window.rpSantaJab=null;window.rpSantaActs=null}
   if(!window.rpXmas){model.visible=true;dbg('off');return}
   if(!window.THREE||!window.rpScene||!window.FBXLoader){dbg('three not ready');return}
   const T=window.THREE;
@@ -1938,17 +1938,16 @@ setInterval(fit,2500);})();</script>
   const extras=window.rpSantaExtras;
   const white=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9});
   const red=new T.MeshStandardMaterial({color:0xc62828,roughness:0.7});
-  new window.FBXLoader().load('./santa_jab.fbx',function(obj){
+  const build=function(obj,rightClip,leftClip){
    if(window.rpSantaGroup!==holder)return;
    const sb=new T.Box3().setFromObject(obj);
    const k=targetH/(sb.max.y-sb.min.y);
    obj.scale.multiplyScalar(k);
    holder.add(obj);
    const mixer=new T.AnimationMixer(obj);
-   const clip=(obj.animations&&obj.animations[0])||null;
-   let jab=null;
-   if(clip){jab=mixer.clipAction(clip);jab.setLoop(T.LoopOnce,1);jab.clampWhenFinished=true;jab.play();jab.paused=true;jab.time=0}
-   window.rpSantaMixer=mixer;window.rpSantaJab=jab;
+   const acts=[];
+   [rightClip,leftClip].forEach(function(cl){if(cl){const a=mixer.clipAction(cl,obj);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();a.paused=true;a.time=0;acts.push(a)}});
+   window.rpSantaMixer=mixer;window.rpSantaJab=null;window.rpSantaActs=acts;
    mixer.update(0);obj.updateMatrixWorld(true);
    // bones by name (works with mixamorig: or mixamorig_)
    const bones={};obj.traverse(function(o){if(o.isBone){bones[o.name.replace(/^mixamorig[:_]?/,'')]=o}});
@@ -1987,8 +1986,8 @@ setInterval(fit,2500);})();</script>
    const hat=new T.Mesh(new T.ConeGeometry(r*0.95,r*1.6,24),red);
    const brim=new T.Mesh(new T.CylinderGeometry(r*1.15,r*1.15,r*0.35,24),white);
    const pom=new T.Mesh(new T.SphereGeometry(r*0.25,12,10),white);
-   const beard=new T.Mesh(new T.SphereGeometry(r,20,16),white);
-   beard.scale.set(1.1,0.9,0.85);
+   const beard=new T.Mesh(new T.SphereGeometry(r*0.55,20,16),white);
+   beard.scale.set(1.2,0.8,0.7);
    [torso,belt,hat,brim,pom,beard].forEach(function(m){window.rpScene.add(m);extras.push(m)});
    const hp=new T.Vector3();
    (function follow(){
@@ -1998,7 +1997,7 @@ setInterval(fit,2500);})();</script>
     if(window.rpSantaLastT===undefined)window.rpSantaLastT=now;
     mixer.update((now-window.rpSantaLastT)/1000);window.rpSantaLastT=now;
     // guard pose, only while no jab is playing
-    if(!(jab&&jab.isRunning())){
+    if(!acts.some(function(a){return a.isRunning()})){
      sh.forEach(function(x){bones[x.n].quaternion.copy(bind[x.n]).multiply(guardQ[x.n])});
     }
     holder.position.set(model.position.x,boxBox.min.y-sb.min.y*k,model.position.z);
@@ -2010,7 +2009,7 @@ setInterval(fit,2500);})();</script>
     hat.position.copy(tp.clone().add(up.clone().multiplyScalar(r*0.7)));hat.quaternion.copy(model.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-0.35));
     brim.position.copy(c.clone().add(up.clone().multiplyScalar(r*0.55)));brim.quaternion.copy(model.quaternion);
     pom.position.copy(hat.position.clone().add(up.clone().multiplyScalar(r*0.85)).add(fwd.clone().multiplyScalar(-r*0.1)));
-    beard.position.copy(c.clone().add(fwd.clone().multiplyScalar(r*0.55)).add(up.clone().multiplyScalar(-r*0.55)));beard.quaternion.copy(model.quaternion);
+    beard.position.copy(c.clone().add(fwd.clone().multiplyScalar(r*0.45)).add(up.clone().multiplyScalar(-r*0.75)));beard.quaternion.copy(model.quaternion);
     // torso and belt
     const hpW=hips;const h=wp('Hips');const sm=shoulderMid();
     const mid=h.clone().add(sm).multiplyScalar(0.5);
@@ -2020,11 +2019,18 @@ setInterval(fit,2500);})();</script>
     }catch(e){dbg('frame error '+e.message)}
     requestAnimationFrame(follow);
    })();
+  };
+  // rig = right punch file (Hook.fbx); left punch clip comes from the second file (Hook(1).fbx)
+  new window.FBXLoader().load('./santa_right.fbx',function(o1){
+   const rc=(o1.animations&&o1.animations[0])||null;
+   new window.FBXLoader().load('./santa_left.fbx',function(o2){build(o1,rc,(o2.animations&&o2.animations[0])||null)},undefined,function(){build(o1,rc,null)});
   },undefined,function(e){dbg('LOAD ERROR '+(e&&e.message||e));console.warn('Santa model failed to load',e)});
  };
  window.rpOnEnemyAttack=function(){
-  const a=window.rpSantaJab;
-  if(!a)return;
+  const acts=window.rpSantaActs;
+  if(!acts||!acts.length)return;
+  window.rpSantaTurn=(window.rpSantaTurn||0)+1;
+  const a=acts[window.rpSantaTurn%acts.length];
   a.paused=false;a.reset().play();
  };
 })();
