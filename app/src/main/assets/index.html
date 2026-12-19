@@ -1953,7 +1953,7 @@ setInterval(fit,2500);})();</script>
    // bones by name (works with mixamorig: or mixamorig_)
    const bones={};obj.traverse(function(o){if(o.isBone){bones[o.name.replace(/^mixamorig[:_]/,'')]=o}});
    const bind={};['LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(function(n){if(bones[n])bind[n]=bones[n].quaternion.clone()});
-   const wp=function(bn){const v=new T.Vector3();bones[bn].getWorldPosition(v);return v};
+   const wp=function(bn){const v=new T.Vector3();if(bones[bn]){bones[bn].getWorldPosition(v)}else{dbg('no bone '+bn+': '+Object.keys(bones).slice(0,10).join(','));model.getWorldPosition(v)}return v};
    const headP=wp('Head'), topP=bones['HeadTop_End']?wp('HeadTop_End'):headP.clone().add(new T.Vector3(0,targetH*0.1,0));
    const center=headP.clone().add(topP).multiplyScalar(0.5);
    const r=Math.max(headP.distanceTo(topP)*0.5,targetH*0.05);
@@ -1993,6 +1993,7 @@ setInterval(fit,2500);})();</script>
    const hp=new T.Vector3();
    (function follow(){
     if(window.rpSantaGroup!==holder)return;
+    try{
     const now=performance.now();
     if(window.rpSantaLastT===undefined)window.rpSantaLastT=now;
     mixer.update((now-window.rpSantaLastT)/1000);window.rpSantaLastT=now;
@@ -2016,6 +2017,7 @@ setInterval(fit,2500);})();</script>
     const th=Math.max(h.distanceTo(sm)*1.1,targetH*0.2);
     torso.scale.set(1,th,1);torso.position.copy(mid);torso.quaternion.copy(model.quaternion);
     belt.scale.set(1,th*0.12,1);belt.position.copy(h.clone().add(up.clone().multiplyScalar(th*0.05)));belt.quaternion.copy(model.quaternion);
+    }catch(e){dbg('frame error '+e.message)}
     requestAnimationFrame(follow);
    })();
   },undefined,function(e){dbg('LOAD ERROR '+(e&&e.message||e));console.warn('Santa model failed to load',e)});
