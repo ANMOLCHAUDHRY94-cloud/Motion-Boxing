@@ -570,7 +570,7 @@ if(window.rpRecent.length>4&&!warning&&now>(window.rpForceNext||0)&&window.rpGua
 if(dodges){let dir=Math.random()<.5?-1:1;enemySide=clamp(enemySide+dir*11,-22,22);el.style.left=(50+enemySide)+'%';el.classList.add('dodging');MBSound.play('dodge');msg('GUARDED! SLOW DOWN',700,'bad');setTimeout(()=>el.classList.remove('dodging'),300);combo=0;return}if(window.rpGuard&&now<window.rpGuard.until){msg(window.rpForcedNow?'GUARD UP! TOO MANY PUNCHES':'BLOCKED!',600,'bad');window.rpForcedNow=false;MBSound.play('block');combo=0;return}
 let damage=mode==='one'?9:7,counter=false;
 if((window.rpCounterN||0)>0&&now<(window.rpCounterUntil||0)){counter=true;window.rpCounterN--;damage=Math.round(damage*2.5)} /* V6.37: counter punch after a perfect dodge = 2.5x damage, for the next 2 punches within 3 s */
-const dealt=Math.max(1,Math.round(damage/3));enemy=clamp(enemy-dealt,0,rpFightMaxHp);score+=counter?22:9;if(counter)rpCounterHits++;else rpNormalHits++;combo++;hp();MBSound.play('hit');RPHaptics.pulse(counter?'counter':'punch');rpImpact(side,counter?'COUNTER':combo%3===0?'HOOK':side==='left'?'JAB':'CROSS');el.classList.add('hit');window.dispatchEvent(new CustomEvent('mb-boxer-hit',{detail:{side,damage}}));setTimeout(()=>el.classList.remove('hit'),160);msg((counter?'💥 COUNTER! -'+dealt:(side==='left'?'LEFT':'RIGHT')+' HIT!')+(combo>1?' COMBO x'+combo:''),counter?800:440,'good');if(enemy<=0)finish()}function dodge(direction){if(rpDistancePaused)return;if(window.RPTraining&&window.RPTraining.active){window.RPTraining.accept('dodge',direction);return;}if(!run||!warning)return;let now=performance.now();if(now>warning.impact||now<warning.impact-1100)return;if(!warning.dodged&&(direction===(warning.direction==='left'?'right':'left')||(direction==='duck'&&warning.kind==='hook'))){warning.dodged=true;rpPerfectDodges++;lastCounter=now;window.rpCounterN=2;window.rpCounterUntil=now+3000;score+=5;MBSound.play('dodge');RPHaptics.pulse('dodge');msg('PERFECT DODGE! +5 · COUNTER NOW!',900,'good')}else{msg('WRONG DIRECTION!',450,'bad')}}function enemyAttack(){if(rpDistancePaused)return;
+const dealt=Math.max(1,Math.round(damage/3));enemy=clamp(enemy-dealt,0,rpFightMaxHp);score+=counter?22:9;if(counter)rpCounterHits++;else rpNormalHits++;combo++;hp();MBSound.play('hit');RPHaptics.pulse(counter?'counter':'punch');rpImpact(side,counter?'COUNTER':combo%3===0?'HOOK':side==='left'?'JAB':'CROSS');el.classList.add('hit');window.dispatchEvent(new CustomEvent('mb-boxer-hit',{detail:{side,damage}}));setTimeout(()=>el.classList.remove('hit'),160);msg((counter?'💥 COUNTER! -'+dealt:(side==='left'?'LEFT':'RIGHT')+' HIT!')+(combo>1?' COMBO x'+combo:''),counter?800:440,'good');if(enemy<=0)finish()}function dodge(direction){if(rpDistancePaused)return;if(window.RPTraining&&window.RPTraining.active){window.RPTraining.accept('dodge',direction);return;}if(!run||!warning)return;let now=performance.now();if(now>warning.impact||now<warning.impact-1100)return;if(!warning.dodged&&(direction===(warning.direction==='left'?'right':'left')||(direction==='duck'&&warning.kind==='hook'))){warning.dodged=true;rpPerfectDodges++;lastCounter=now;window.rpCounterN=2;window.rpCounterUntil=now+3000;score+=5;MBSound.play('dodge');RPHaptics.pulse('dodge');msg('PERFECT DODGE! +5 · COUNTER NOW!',900,'good')}else{msg('WRONG DIRECTION!',450,'bad')}}function enemyAttack(){if(rpDistancePaused)return;window.rpOnEnemyAttack&&window.rpOnEnemyAttack();
  if(!run||rpPaused||rpDistancePaused)return;if(window.RPTraining&&window.RPTraining.active)return;
  if(window.rpGuard&&window.rpGuard.until){window.rpGuard.until=0;window.rpGuard.next=performance.now()+2500;$('opponent').classList.remove('guarding')}
  const direction=Math.random()<.5?'left':'right';
@@ -804,7 +804,7 @@ function rpDress(model){
 }
 const host=document.getElementById('boxer3d'),root=document.getElementById('opponent'); const status={set textContent(value){if(value.startsWith('Error'))console.error(value)}};
 try{
-const scene=new THREE.Scene();
+const scene=new THREE.Scene();window.THREE=THREE;window.rpScene=scene;window.FBXLoader=FBXLoader;
 const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,2.1,8.7);camera.lookAt(0,1.85,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdbeafe,0x263248,2.3));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,8,6);scene.add(key);
@@ -1916,32 +1916,76 @@ setInterval(fit,2500);})();</script>
 
  // Santa look: white beard and red hat with white trim, attached to the boxer's head.
  window.rpSantaLook=function(model){
-  if(!window.rpXmas||typeof THREE==='undefined')return;
-  let headBone=null;
-  model.traverse(function(o){if(!headBone&&o.isBone&&/Head$/i.test(o.name))headBone=o});
-  if(!headBone)return;
-  const box=new THREE.Box3().setFromObject(model);
-  const r=(box.max.y-box.min.y)*0.075;
-  const group=new THREE.Group();
-  const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
-  const red=new THREE.MeshStandardMaterial({color:0xc62828,roughness:0.7});
-  const beard=new THREE.Mesh(new THREE.SphereGeometry(r*1.0,20,16),white);
-  beard.scale.set(1.1,0.9,0.8);beard.position.set(0,-r*0.2,r*0.55);
-  const brim=new THREE.Mesh(new THREE.CylinderGeometry(r*1.15,r*1.15,r*0.35,24),white);
-  brim.position.set(0,r*1.25,0);
-  const hat=new THREE.Mesh(new THREE.ConeGeometry(r*0.95,r*1.6,24),red);
-  hat.position.set(r*0.2,r*2.0,-r*0.1);hat.rotation.z=-0.35;
-  const pom=new THREE.Mesh(new THREE.SphereGeometry(r*0.25,12,10),white);
-  pom.position.set(r*0.6,r*2.75,-r*0.2);
-  group.add(beard,brim,hat,pom);
-  scene.add(group);
-  const headPos=new THREE.Vector3();
-  (function sync(){
-   headBone.getWorldPosition(headPos);
-   group.position.copy(headPos);
-   group.quaternion.copy(model.quaternion);
-   requestAnimationFrame(sync);
-  })();
+  // The boxer is never edited. In Santa mode the Santa rig replaces it visually; the boxer is only hidden.
+  if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);window.rpSantaGroup=null;window.rpSantaMixer=null;window.rpSantaJab=null}
+  if(!window.rpXmas){model.visible=true;return}
+  if(!window.THREE||!window.rpScene||!window.FBXLoader)return;
+  const THREE=window.THREE;
+  model.updateMatrixWorld(true);
+  const boxBox=new THREE.Box3().setFromObject(model);
+  const targetH=boxBox.max.y-boxBox.min.y;
+  if(!(targetH>0)){
+   if((model.userData.santaTries=(model.userData.santaTries||0)+1)<300)requestAnimationFrame(function(){window.rpSantaLook(model)});
+   return;
+  }
+  const holder=new THREE.Group();
+  window.rpScene.add(holder);
+  window.rpSantaGroup=holder;
+  model.visible=false;
+  new window.FBXLoader().load('./santa_jab.fbx',function(obj){
+   if(window.rpSantaGroup!==holder)return; // a newer fight replaced this one
+   // scale the Mixamo rig to the boxer's height, stand it on the same floor point
+   const sb=new THREE.Box3().setFromObject(obj);
+   const sh=sb.max.y-sb.min.y;
+   const k=targetH/sh;
+   obj.scale.multiplyScalar(k);
+   obj.updateMatrixWorld(true);
+   const sb2=new THREE.Box3().setFromObject(obj);
+   holder.add(obj);
+   // clothing: tint the body material red, skin and joints stay as they are
+   obj.traverse(function(o){
+    if(o.isMesh&&o.material){
+     const mats=Array.isArray(o.material)?o.material:[o.material];
+     mats.forEach(function(m){if(m.name&&/HighLimbs/i.test(m.name)&&m.color)m.color.set(0xb71c1c)});
+    }
+   });
+   // Santa hat and beard on the Head bone
+   let head=null;obj.traverse(function(o){if(!head&&o.isBone&&/Head$/i.test(o.name))head=o});
+   const r=targetH*0.075;
+   const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+   const red=new THREE.MeshStandardMaterial({color:0xc62828,roughness:0.7});
+   const beard=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),white);
+   beard.scale.set(1.1,0.9,0.85);beard.position.set(0,-r*0.2,r*0.55);
+   const brim=new THREE.Mesh(new THREE.CylinderGeometry(r*1.15,r*1.15,r*0.35,24),white);
+   brim.position.set(0,r*1.25,0);
+   const hat=new THREE.Mesh(new THREE.ConeGeometry(r*0.95,r*1.6,24),red);
+   hat.position.set(r*0.2,r*2.0,-r*0.1);hat.rotation.z=-0.35;
+   const pom=new THREE.Mesh(new THREE.SphereGeometry(r*0.25,12,10),white);
+   pom.position.set(r*0.6,r*2.75,-r*0.2);
+   const headGroup=new THREE.Group();
+   headGroup.add(beard,brim,hat,pom);
+   window.rpScene.add(headGroup);
+   // jab clip: the Mixamo "Take 001" stack
+   const mixer=new THREE.AnimationMixer(obj);
+   const clip=(obj.animations&&obj.animations[0])||null;
+   window.rpSantaMixer=mixer;
+   if(clip){const act=mixer.clipAction(clip);act.clampWhenFinished=true;act.loop=THREE.LoopOnce;act.play();act.paused=true;act.time=0;window.rpSantaJab=act}
+   // keep Santa on the boxer's spot, and the hat on the head, every frame
+   const hp=new THREE.Vector3();let last=performance.now();
+   (function follow(){
+    if(window.rpSantaGroup!==holder){window.rpScene.remove(headGroup);return}
+    const now=performance.now();window.rpSantaMixer&&window.rpSantaMixer.update((now-last)/1000);last=now;
+    holder.position.set(model.position.x,boxBox.min.y-sb2.min.y,model.position.z);
+    holder.quaternion.copy(model.quaternion);
+    if(head){head.getWorldPosition(hp);headGroup.position.copy(hp);headGroup.quaternion.copy(model.quaternion)}
+    requestAnimationFrame(follow);
+   })();
+  },undefined,function(e){console.warn('Santa model failed to load',e)});
+ };
+ window.rpOnEnemyAttack=function(){
+  const a=window.rpSantaJab;
+  if(!a)return;
+  a.paused=false;a.reset().play();
  };
 })();
 </script>
