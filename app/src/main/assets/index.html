@@ -1946,7 +1946,9 @@ setInterval(fit,2500);})();</script>
    holder.add(obj);
    const mixer=new T.AnimationMixer(obj);
    const acts=[];
-   [rightClip,leftClip].forEach(function(cl){if(cl){const a=mixer.clipAction(cl,obj);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();a.paused=true;a.time=0;acts.push(a)}});
+      // re-map each clip's tracks onto this rig's bone names (the second file can name its nodes differently)
+   const fixClip=function(cl){const tr=[];cl.tracks.forEach(function(t){const i=t.name.lastIndexOf('.');if(i<0)return;const base=t.name.slice(0,i).split('/').pop().replace(/^mixamorig[:_]?/,'');const b=bones[base];if(!b)return;const c=t.clone();c.name=b.name+t.name.slice(i);tr.push(c)});return new T.AnimationClip(cl.name,cl.duration,tr)};
+   [rightClip,leftClip].forEach(function(cl0){try{if(!cl0)return;const cl=fixClip(cl0);const a=mixer.clipAction(cl,obj);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();a.paused=true;a.time=0;acts.push(a)}catch(e){dbg('clip skipped: '+(e&&e.message))}});
    window.rpSantaMixer=mixer;window.rpSantaJab=null;window.rpSantaActs=acts;
    mixer.update(0);obj.updateMatrixWorld(true);
    // bones by name (works with mixamorig: or mixamorig_)
