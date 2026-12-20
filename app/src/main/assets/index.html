@@ -1858,7 +1858,7 @@ setInterval(fit,2500);})();</script>
  const btn=document.createElement('button');
  function get(k){try{return localStorage.getItem(k)==='1'}catch(e){return false}}
  function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
- function unlocked(){return true} /* TEST BUILD: ad skipped */
+ function unlocked(){return get(UNLOCK)}
  function isOn(){return get(ON)}
  function setOn(v){window.rpXmas=!!v;put(ON,v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
  function label(){
@@ -2025,10 +2025,15 @@ setInterval(fit,2500);})();</script>
   // rig = right punch file (Hook.fbx); left punch clip comes from the second file (Hook(1).fbx)
   // build errors are shown with their exact location instead of being swallowed by the loader
   const safeBuild=function(a,b,c){try{build(a,b,c)}catch(e){dbg('BUILD '+(e&&e.message)+' @ '+String(e&&e.stack||'').split('\n').slice(0,3).join(' | '));model.visible=true;console.warn('Santa build failed',e)}};
-  new window.FBXLoader().load('./santa_right.fbx',function(o1){
-   const rc=(o1.animations&&o1.animations[0])||null;
-   new window.FBXLoader().load('./santa_left.fbx',function(o2){safeBuild(o1,rc,(o2.animations&&o2.animations[0])||null)},undefined,function(e){dbg('LEFT FILE ERROR '+(e&&e.message||e));safeBuild(o1,rc,null)});
-  },undefined,function(e){dbg('RIGHT FILE ERROR '+(e&&e.message||e));model.visible=true;console.warn('Santa model failed to load',e)});
+  // rig = santa_jab.fbx (loads fine). Punch clips come from the Hook files; if a Hook file fails to load, its punch falls back to the jab clip.
+  const loadClip=function(file,next){new window.FBXLoader().load(file,function(o){next((o.animations&&o.animations[0])||null)},undefined,function(e){dbg('skip '+file+': '+(e&&e.message));next(null)})};
+  // rig = Hook(1) file (santa_left.fbx); its own clip is the left punch, and the right punch comes from santa_right.fbx if it loads, else the left clip is reused.
+  new window.FBXLoader().load('./santa_left.fbx',function(rig){
+   const leftC=(rig.animations&&rig.animations[0])||null;
+   loadClip('./santa_right.fbx',function(rc){
+    safeBuild(rig,rc||leftC,leftC);
+   });
+  },undefined,function(e){dbg('RIG FILE ERROR '+(e&&e.message||e));model.visible=true;console.warn('Santa model failed to load',e)});
  };
  window.rpOnEnemyAttack=function(){
   const acts=window.rpSantaActs;
