@@ -855,7 +855,7 @@ try {
    for(const side of ['Left','Right']){
      const hand=findBone(side,'Hand');
      if(hand){
-       const glove=new THREE.Group();scene.add(glove);glove.scale.setScalar(1.18);
+       const glove=new THREE.Group();scene.add(glove);(window.rpProcParts=window.rpProcParts||[]).push(glove);glove.scale.setScalar(1.18);
        const palm=makeMesh(new THREE.SphereGeometry(1,20,16),kitRed,glove);
        palm.scale.set(.19,.205,.215);
        const thumb=makeMesh(new THREE.SphereGeometry(1,12,10),kitRed,glove);
@@ -869,7 +869,7 @@ try {
      const foot=findBone(side,'Foot');
      const toe=findBone(side,'ToeBase');
      if(false&&foot){
-       const boot=new THREE.Group();scene.add(boot);
+       const boot=new THREE.Group();scene.add(boot);(window.rpProcParts=window.rpProcParts||[]).push(boot);
        const shoe=makeMesh(new THREE.SphereGeometry(1,20,14),kitBlack,boot);
        shoe.scale.set(.145,.125,.24);shoe.position.z=.085;
        const ankle=makeMesh(new THREE.CylinderGeometry(.108,.115,.19,16),kitBlack,boot);
@@ -892,7 +892,7 @@ try {
    }
    const hips=bones.find(o=>/Hips$/i.test(o.name));
    const leftUpper=findBone('Left','UpLeg'),rightUpper=findBone('Right','UpLeg');
-   const waistGroup=new THREE.Group();scene.add(waistGroup);waistGroup.visible=false;
+   const waistGroup=new THREE.Group();scene.add(waistGroup);(window.rpProcParts=window.rpProcParts||[]).push(waistGroup);waistGroup.visible=false;
    const waist=makeMesh(new THREE.CylinderGeometry(.30,.335,.29,24),kitBlack,waistGroup);
    waist.position.y=-.12;
    const belt=makeMesh(new THREE.CylinderGeometry(.304,.304,.065,24),kitWhite,waistGroup);
@@ -1888,6 +1888,7 @@ setInterval(fit,2500);})();</script>
  window.rpSantaLook=function(model){
   function dbg(t){var d=document.getElementById('santaDbg');if(!d){d=document.createElement('div');d.id='santaDbg';d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:rgba(0,0,0,.75);color:#ffd;font:12px monospace;padding:4px 6px;border-radius:6px;max-width:70vw;pointer-events:none';document.body.appendChild(d)}d.textContent='SANTA: '+t}
   if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);window.rpSantaGroup=null;window.rpSantaPunch=null}
+  if(window.rpProcSaved){window.rpProcSaved.forEach(function(p){p[0].visible=p[1]});window.rpProcSaved=null}
   if(!window.rpXmas){model.visible=true;dbg('off');return}
   if(!window.THREE||!window.rpScene){dbg('three not ready');return}
   const T=window.THREE;
@@ -1947,6 +1948,8 @@ setInterval(fit,2500);})();</script>
    window.rpScene.add(holder);
    window.rpSantaGroup=holder;
    model.visible=false;
+   window.rpProcSaved=(window.rpProcParts||[]).map(function(o){return [o,o.visible]});
+   window.rpProcSaved.forEach(function(p){p[0].visible=false});
    (function frame(){
     if(window.rpSantaGroup!==holder)return;
     try{
