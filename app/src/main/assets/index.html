@@ -590,7 +590,7 @@ const progress=RPProgress.finish(score,won,roundPunches);$('result').textContent
 let rpStarsResult=$('rpStarsResult');
 if(!rpStarsResult){rpStarsResult=document.createElement('div');rpStarsResult.id='rpStarsResult';rpStarsResult.style.cssText='margin:12px auto;padding:10px;border:1px solid #a97d2c;border-radius:12px;background:#181f37;color:#ffdf64;text-align:center;font-weight:800;max-width:350px';$('rpResultStats').parentNode.insertBefore(rpStarsResult,$('rpResultStats'));}
 rpStarsResult.innerHTML=(won?'<div style="font-size:29px">'+RPStars.glyph(rpEarnedStars)+'</div><div>BEST: '+RPStars.glyph(rpBestStars)+'</div>':'<div>☆☆☆ · LEVEL NOT COMPLETED</div>')+'<small style="display:block;color:#d5dfef;font-weight:400">Accuracy '+Math.round(rpAccuracyPct)+'% · Health '+Math.round(rpHpPct)+'% · Time '+Math.round(rpTimePct)+'%'+(rpContinueUsed?' · Ad Continues: '+rpContinueCount+' · Max 2 stars':'')+'</small>';
-$('rpNextLevel').style.display=rpCanAdvance?'block':'none';$('watchAdContinue').style.display=(won||rpContinueUsed)?'none':'block'; $('watchAdContinue').disabled=won || rpAdPending; $('watchAdContinue').textContent='WATCH AD TO CONTINUE';$('rpNewRecord').style.display=rpModeRecord?'block':'none';$('rpResultStats').textContent='Mode: '+rpFightType.toUpperCase()+' · Level: '+rpLevel+'/20 · Mode Best: '+Math.max(rpModeBest,score)+' · Round Punches: '+progress.roundPunches+' · Overall Best Score: '+progress.bestScore+' · Total Wins: '+progress.totalWins+' · Total Punches: '+progress.totalPunches;if(enemy<=0){setTimeout(()=>{$('overlay').style.display='flex'},2600)}else{$('overlay').style.display='flex'}}const soundToggle=document.createElement('button');soundToggle.id='soundToggle';soundToggle.textContent='🔊 SOUND ON';soundToggle.style.cssText='position:absolute;right:9px;top:68px;z-index:7;padding:7px 10px;font-size:11px;background:#244565';document.getElementById('game').appendChild(soundToggle);soundToggle.onclick=()=>{let on=MBSound.setEnabled(!MBSound.enabled);soundToggle.textContent=on?'🔊 SOUND ON':'🔇 SOUND OFF';if(on)MBSound.play('bell')};const rpMusicBtn=document.createElement('button');rpMusicBtn.id='rpMusicToggle';rpMusicBtn.textContent='🎵 MUSIC ON';rpMusicBtn.style.cssText='position:absolute;right:8px;top:calc(165px + env(safe-area-inset-top,0px));z-index:8;padding:7px 10px;font-size:11px;background:#244565';$('game').appendChild(rpMusicBtn);rpMusicBtn.onclick=()=>{const on=RPMusic.setEnabled(!RPMusic.enabled);rpMusicBtn.textContent=on?'🎵 MUSIC ON':'🎵 MUSIC OFF'};RPProgress.render();let rpControlChoice='one';const rpModes=$('rpFightModes');
+$('rpNextLevel').style.display=rpCanAdvance?'block':'none';$('watchAdContinue').style.display=(won||rpContinueUsed)?'none':'block'; $('watchAdContinue').disabled=won || rpAdPending; $('watchAdContinue').textContent='WATCH AD TO CONTINUE';$('rpNewRecord').style.display=rpModeRecord?'block':'none';$('rpResultStats').textContent='Mode: '+rpFightType.toUpperCase()+' · Level: '+rpLevel+'/20 · Mode Best: '+Math.max(rpModeBest,score)+' · Round Punches: '+progress.roundPunches+' · Overall Best Score: '+progress.bestScore+' · Total Wins: '+progress.totalWins+' · Total Punches: '+progress.totalPunches;if(enemy<=0){setTimeout(()=>{$('overlay').style.display='flex'},2600)}else{$('overlay').style.display='flex'}}const soundToggle=document.createElement('button');soundToggle.id='soundToggle';soundToggle.textContent='🔊 SOUND ON';soundToggle.style.cssText='position:absolute;right:9px;top:68px;z-index:7;padding:7px 10px;font-size:11px;background:#244565';document.getElementById('game').appendChild(soundToggle);soundToggle.onclick=()=>{let on=MBSound.setEnabled(!MBSound.enabled);soundToggle.textContent=on?'🔊 SOUND ON':'🔇 SOUND OFF';if(on)MBSound.play('bell')};const rpMusicBtn=document.createElement('button');rpMusicBtn.id='rpMusicToggle';rpMusicBtn.textContent='🎵 MUSIC ON';rpMusicBtn.style.cssText='position:absolute;right:8px;top:calc(165px + env(safe-area-inset-top,0px));z-index:8;padding:7px 10px;font-size:11px;background:#244565';$('game').appendChild(rpMusicBtn);rpMusicBtn.onclick=()=>{const on=RPMusic.setEnabled(!RPMusic.enabled);rpMusicBtn.textContent=on?'🎵 MUSIC ON':'🎵 MUSIC OFF'};RPProgress.render();let rpControlChoice='one';window.rpGetControl=function(){return rpControlChoice};const rpModes=$('rpFightModes');
 function rpChooseControls(c){rpControlChoice=c;$('rpSelectedControls').textContent=c==='one'?'ONE-HAND · Right punches':'TWO-HAND · Both hands';$('menu').style.display='none';rpModes.style.display='flex'}
 $('one').onclick=()=>rpChooseControls('one');$('two').onclick=()=>rpChooseControls('two');
 $('rpFightBack').onclick=()=>{rpModes.style.display='none';$('menu').style.display='flex'};
@@ -1821,12 +1821,13 @@ setInterval(fit,2500);})();</script>
 
 <script id="xmas-mode">
 (function(){
- const UNLOCK='mb_xmas_unlocked', ON='mb_xmas_on';
+ const ON='mb_xmas_on';
+ function unlockKey(){return 'mb_xmas_unlocked_'+(window.rpXmasKey||'one_quick')}
  let xmasPending=false;
  const btn=document.createElement('button');
  function get(k){try{return localStorage.getItem(k)==='1'}catch(e){return false}}
  function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
- function unlocked(){return true} /* TEST BUILD: ad skipped */
+ function unlocked(){return get(unlockKey())}
  function isOn(){return get(ON)}
  function setOn(v){window.rpXmas=!!v;put(ON,v);document.body.classList.toggle('santa-on',!!v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
  function label(){
@@ -1856,7 +1857,7 @@ setInterval(fit,2500);})();</script>
  window.rpRewardedAdResult=function(st){
   if(xmasPending){
    xmasPending=false;
-   if(st==='earned'){put(UNLOCK,true);setOn(true);paint('🎄 CHRISTMAS MODE UNLOCKED!');setTimeout(function(){paint()},2000)}
+   if(st==='earned'){put(unlockKey(),true);setOn(true);paint('🎄 CHRISTMAS MODE UNLOCKED!');setTimeout(function(){paint()},2000)}
    else paint(st==='unavailable'?'AD UNAVAILABLE · TRY AGAIN':label());
    return;
   }
@@ -1871,7 +1872,10 @@ setInterval(fit,2500);})();</script>
  // Santa card at the top of the level-select grid (quick, classic, endurance; one- and two-hand)
  const origShowLevels=window.rpShowLevels;
  window.rpShowLevels=function(){
+  window.rpXmasFight=arguments[0];
+  window.rpXmasKey=(window.rpGetControl?window.rpGetControl():'one')+'_'+arguments[0];
   const r=origShowLevels.apply(this,arguments);
+  paint();
   const grid=document.getElementById('rpLevelGrid');
   if(grid&&!grid.querySelector('.rpSantaCard')){
    const c=document.createElement('button');
@@ -1886,7 +1890,7 @@ setInterval(fit,2500);})();</script>
 
  // Santa look: white beard and red hat with white trim, attached to the boxer's head.
  window.rpSantaLook=function(model){
-  function dbg(t){var d=document.getElementById('santaDbg');if(!d){d=document.createElement('div');d.id='santaDbg';d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:rgba(0,0,0,.75);color:#ffd;font:12px monospace;padding:4px 6px;border-radius:6px;max-width:70vw;pointer-events:none';document.body.appendChild(d)}d.textContent='SANTA: '+t}
+  function dbg(t){}
   if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);window.rpSantaGroup=null;window.rpSantaPunch=null}
   if(window.rpProcSaved){window.rpProcSaved.forEach(function(p){p[0].visible=p[1]});window.rpProcSaved=null}
   if(!window.rpXmas){model.visible=true;dbg('off');return}
@@ -1968,12 +1972,15 @@ setInterval(fit,2500);})();</script>
      let kb=0;
      if(window.rpSantaHitT){const dt=now-window.rpSantaHitT;if(dt<220)kb=dt<90?dt/90:1-(dt-90)/130}
      holder.position.set(model.position.x,bb.min.y,model.position.z+H*(0.04-0.05*kb));
-     if(window.rpSantaKO){
+     const oppEl=document.getElementById('opponent');
+     const isKO=!!(oppEl&&oppEl.classList.contains('ko'));
+     if(!isKO)window.rpSantaKO=null;else if(!window.rpSantaKO)window.rpSantaKO=now;
+     if(isKO){
       const t=(now-window.rpSantaKO)/1000;
       holder.quaternion.setFromAxisAngle(new T.Vector3(0,0,1),0.08*Math.sin(t*6));
       koStars.visible=true;
       koStars.children.forEach(function(st,i){const a=t*4+i*2.094;st.position.set(Math.cos(a)*0.12*u,1.0*u,Math.sin(a)*0.12*u)});
-     }else{holder.quaternion.identity()}
+     }else{holder.quaternion.identity();koStars.visible=false}
      guard();applyPunch(now);
     }catch(e){dbg('frame '+e.message)}
     requestAnimationFrame(frame);
