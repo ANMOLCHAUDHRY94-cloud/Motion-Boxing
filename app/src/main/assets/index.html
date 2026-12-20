@@ -1917,6 +1917,14 @@ setInterval(fit,2500);})();</script>
    add(box(.30,.30,.18),red,0,.47,0);
    add(box(.31,.04,.19),dark,0,.33,0);
    add(sph(.095),skin,0,.70,0);
+   // face details: eyes (white with pupils), eyebrows, nose
+   const eyeW=mat(0xffffff,0.4),pupil=mat(0x111111,0.3),brow=mat(0x2a1a10,0.8),nose=mat(0xd99a70,0.7);
+   [-1,1].forEach(function(sd){
+    add(sph(.016),eyeW,sd*.035,.725,.086);
+    add(sph(.008),pupil,sd*.035,.725,.096);
+    const b=add(box(.03,.006,.008),brow,sd*.035,.755,.088);b.rotation.z=sd*-0.15;
+   });
+   const n=add(sph(.02),nose,0,.695,.1);n.scale.set(0.9,1.1,1.3);
    const beard=add(sph(.055),white,0,.655,.075);beard.scale.set(1.2,.8,.7);
    add(cyl(.105,.035),white,0,.78,0);
    const hat=add(new T.ConeGeometry(.09*u,.18*u,20),red,.02,.88,-.02);hat.rotation.z=-.35;
@@ -1953,8 +1961,8 @@ setInterval(fit,2500);})();</script>
    (function frame(){
     if(window.rpSantaGroup!==holder)return;
     try{
-     holder.position.set(model.position.x,bb.min.y,model.position.z);
-     holder.quaternion.copy(model.quaternion);
+     holder.position.set(model.position.x,bb.min.y,model.position.z+H*0.04);
+     holder.quaternion.identity();
      guard();applyPunch(performance.now());
     }catch(e){dbg('frame '+e.message)}
     requestAnimationFrame(frame);
