@@ -318,39 +318,7 @@ body.two-hand #soundToggle{top:calc(60px + var(--top))!important}
 <div id="floor"></div>
 <div id="opponent">
 <div aria-label="3D boxer" id="boxer3d"></div>
-<svg aria-label="Shaded full body boxer" preserveaspectratio="xMidYMax meet" viewbox="0 0 220 360">
-<defs>
-<lineargradient id="skin3">
-<stop stop-color="#693721"></stop><stop offset=".27" stop-color="#e0a277"></stop><stop offset=".65" stop-color="#ba704c"></stop><stop offset="1" stop-color="#54291f"></stop>
-</lineargradient>
-<lineargradient id="red3">
-<stop stop-color="#6f0d18"></stop><stop offset=".3" stop-color="#ff5b60"></stop><stop offset=".65" stop-color="#d51c2d"></stop><stop offset="1" stop-color="#590d17"></stop>
-</lineargradient>
-<lineargradient id="pants3">
-<stop stop-color="#77151e"></stop><stop offset=".42" stop-color="#f3434e"></stop><stop offset="1" stop-color="#82121b"></stop>
-</lineargradient>
-<lineargradient id="shoes3">
-<stop stop-color="#101525"></stop><stop offset=".55" stop-color="#46516c"></stop><stop offset="1" stop-color="#0a0c15"></stop>
-</lineargradient>
-<radialgradient id="chest3">
-<stop stop-color="#e9b38b"></stop><stop offset=".7" stop-color="#a95e40"></stop><stop offset="1" stop-color="#6b3629"></stop>
-</radialgradient>
-</defs>
-<ellipse cx="111" cy="348" fill="#02050a" opacity=".45" rx="79" ry="9"></ellipse>
-<g class="boxer-body">
-<path d="M77 221L106 224 99 321 71 321 66 296Z" fill="url(#skin3)" stroke="#6a3525" stroke-width="2"></path><path d="M114 224L146 219 154 318 126 322 117 273Z" fill="url(#skin3)" stroke="#6a3525" stroke-width="2"></path><path d="M71 312L100 312 102 347 43 347Q42 331 71 312ZM124 313L154 312 178 347 121 347Z" fill="url(#shoes3)" stroke="#14121b" stroke-width="3"></path><path d="M64 199Q109 207 154 198L151 248 115 250 110 229 105 249 61 247Z" fill="url(#pants3)" stroke="#6e1621" stroke-width="2"></path><path d="M64 207Q111 214 153 206" fill="none" stroke="#f5e9df" stroke-width="10"></path><path d="M108 214V245M86 221L79 242M132 219L140 242" opacity=".5" stroke="#6f1522" stroke-width="3"></path> <path d="M85 83Q109 70 135 83Q151 93 154 123L143 187Q135 208 110 209Q84 207 75 188L63 122Q66 93 85 83Z" fill="url(#chest3)" stroke="#683a2a" stroke-width="2"></path><path d="M82 115Q93 128 107 124M114 124Q130 128 141 112M110 131V193M89 176Q110 186 130 175" fill="none" opacity=".42" stroke="#673b2c" stroke-width="3"></path><path d="M94 71H127L128 98Q109 108 92 97Z" fill="url(#skin3)"></path>
-<g class="boxer-head">
-<path d="M77 36Q78 7 111 8Q146 10 146 43L141 72Q129 94 110 94Q88 91 78 69Z" fill="url(#skin3)" stroke="#693526" stroke-width="2"></path><path d="M76 43Q69 15 91 12Q115 -1 137 13Q150 20 147 44L136 32 121 25 101 30 86 29Z" fill="#1b1619"></path><path d="M90 49L101 48M120 48L132 49" stroke="#2c1717" stroke-linecap="round" stroke-width="4"></path><path d="M111 53L106 65 115 66M101 77Q111 83 122 76" fill="none" stroke="#753c2d" stroke-width="2"></path><path d="M98 84Q112 95 126 83" opacity=".6" stroke="#3a2423" stroke-width="3"></path>
-</g>
-<path d="M77 99Q55 93 48 120L39 163 59 173 79 135Z" fill="url(#skin3)" stroke="#6e3829" stroke-width="2"></path><path d="M140 98Q164 91 173 123L183 160 164 174 143 134Z" fill="url(#skin3)" stroke="#6e3829" stroke-width="2"></path>
-<g class="leftglove">
-<path d="M47 132Q17 118 14 144Q9 164 30 178Q53 186 67 162L62 140Z" fill="url(#red3)" stroke="#640b16" stroke-width="3"></path><path d="M26 141Q28 132 44 137" fill="none" opacity=".6" stroke="#ffb0a8" stroke-width="4"></path><path d="M44 173L57 175" stroke="#f1f0ed" stroke-width="8"></path>
-</g>
-<g class="rightglove">
-<path d="M173 133Q199 120 208 144Q217 166 192 178Q168 183 156 160L161 141Z" fill="url(#red3)" stroke="#640b16" stroke-width="3"></path><path d="M178 138Q190 131 199 146" fill="none" opacity=".6" stroke="#ffb0a8" stroke-width="4"></path><path d="M169 174L182 174" stroke="#f1f0ed" stroke-width="8"></path>
-</g>
-</g>
-</svg>
+
 </div>
 <div id="impactFlash"></div>
 <div id="rpTone"></div>
@@ -1860,7 +1828,7 @@ setInterval(fit,2500);})();</script>
  function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
  function unlocked(){return true} /* TEST BUILD: ad skipped */
  function isOn(){return get(ON)}
- function setOn(v){window.rpXmas=!!v;put(ON,v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
+ function setOn(v){window.rpXmas=!!v;put(ON,v);document.body.classList.toggle('santa-on',!!v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
  function label(){
   if(!unlocked())return '🔒 CHRISTMAS MODE · WATCH AD TO UNLOCK';
   return isOn()?'🎄 CHRISTMAS MODE: ON (tap to turn off)':'🎄 CHRISTMAS MODE: OFF (tap to turn on)';
@@ -1871,6 +1839,7 @@ setInterval(fit,2500);})();</script>
  }
  function paint(t){if(btn)btn.textContent=t||label();document.querySelectorAll('.rpSantaCard').forEach(function(c){c.textContent=t||cardLabel()})}
  setOn(unlocked()&&isOn());
+ document.body.classList.toggle('santa-on',!!window.rpXmas);
  paint();
  if(btn)btn.onclick=function(){
   if(!unlocked()){
@@ -1898,6 +1867,7 @@ setInterval(fit,2500);})();</script>
  const xmasCSS=document.createElement('style');
  xmasCSS.textContent='#rpLevelSelect #rpLevelGrid button.rpSantaCard,#rpLevelSelect #rpLevelGrid button.rpSantaCard:not(:disabled),#rpLevelSelect #rpLevelGrid button.rpSantaCard:hover{background:linear-gradient(115deg,#8e0000,#d32f2f 55%,#8e0000)!important;border:3px solid #fff!important;color:#fff!important;font-weight:900!important;box-shadow:0 0 0 3px #b71c1c inset,0 0 14px rgba(255,255,255,.45)!important;opacity:1!important;text-shadow:0 1px 2px #0008;border-radius:18px!important}';
  document.head.appendChild(xmasCSS);
+ xmasCSS.textContent+='body.santa-on #opponent svg{display:none!important}';
  // Santa card at the top of the level-select grid (quick, classic, endurance; one- and two-hand)
  const origShowLevels=window.rpShowLevels;
  window.rpShowLevels=function(){
