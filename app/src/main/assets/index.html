@@ -538,7 +538,7 @@ if(window.rpRecent.length>4&&!warning&&now>(window.rpForceNext||0)&&window.rpGua
 if(dodges){let dir=Math.random()<.5?-1:1;enemySide=clamp(enemySide+dir*11,-22,22);el.style.left=(50+enemySide)+'%';el.classList.add('dodging');MBSound.play('dodge');msg('GUARDED! SLOW DOWN',700,'bad');setTimeout(()=>el.classList.remove('dodging'),300);combo=0;return}if(window.rpGuard&&now<window.rpGuard.until){msg(window.rpForcedNow?'GUARD UP! TOO MANY PUNCHES':'BLOCKED!',600,'bad');window.rpForcedNow=false;MBSound.play('block');combo=0;return}
 let damage=mode==='one'?9:7,counter=false;
 if((window.rpCounterN||0)>0&&now<(window.rpCounterUntil||0)){counter=true;window.rpCounterN--;damage=Math.round(damage*2.5)} /* V6.37: counter punch after a perfect dodge = 2.5x damage, for the next 2 punches within 3 s */
-const dealt=Math.max(1,Math.round(damage/3));enemy=clamp(enemy-dealt,0,rpFightMaxHp);score+=counter?22:9;if(counter)rpCounterHits++;else rpNormalHits++;combo++;hp();MBSound.play('hit');RPHaptics.pulse(counter?'counter':'punch');rpImpact(side,counter?'COUNTER':combo%3===0?'HOOK':side==='left'?'JAB':'CROSS');el.classList.add('hit');window.dispatchEvent(new CustomEvent('mb-boxer-hit',{detail:{side,damage}}));setTimeout(()=>el.classList.remove('hit'),160);msg((counter?'💥 COUNTER! -'+dealt:(side==='left'?'LEFT':'RIGHT')+' HIT!')+(combo>1?' COMBO x'+combo:''),counter?800:440,'good');if(enemy<=0)finish()}function dodge(direction){if(rpDistancePaused)return;if(window.RPTraining&&window.RPTraining.active){window.RPTraining.accept('dodge',direction);return;}if(!run||!warning)return;let now=performance.now();if(now>warning.impact||now<warning.impact-1100)return;if(!warning.dodged&&(direction===(warning.direction==='left'?'right':'left')||(direction==='duck'&&warning.kind==='hook'))){warning.dodged=true;rpPerfectDodges++;lastCounter=now;window.rpCounterN=2;window.rpCounterUntil=now+3000;score+=5;MBSound.play('dodge');RPHaptics.pulse('dodge');msg('PERFECT DODGE! +5 · COUNTER NOW!',900,'good')}else{msg('WRONG DIRECTION!',450,'bad')}}function enemyAttack(){if(rpDistancePaused)return;window.rpOnEnemyAttack&&window.rpOnEnemyAttack();
+const dealt=Math.max(1,Math.round(damage/3));enemy=clamp(enemy-dealt,0,rpFightMaxHp);window.rpOnPlayerHit&&window.rpOnPlayerHit();score+=counter?22:9;if(counter)rpCounterHits++;else rpNormalHits++;combo++;hp();MBSound.play('hit');RPHaptics.pulse(counter?'counter':'punch');rpImpact(side,counter?'COUNTER':combo%3===0?'HOOK':side==='left'?'JAB':'CROSS');el.classList.add('hit');window.dispatchEvent(new CustomEvent('mb-boxer-hit',{detail:{side,damage}}));setTimeout(()=>el.classList.remove('hit'),160);msg((counter?'💥 COUNTER! -'+dealt:(side==='left'?'LEFT':'RIGHT')+' HIT!')+(combo>1?' COMBO x'+combo:''),counter?800:440,'good');if(enemy<=0)finish()}function dodge(direction){if(rpDistancePaused)return;if(window.RPTraining&&window.RPTraining.active){window.RPTraining.accept('dodge',direction);return;}if(!run||!warning)return;let now=performance.now();if(now>warning.impact||now<warning.impact-1100)return;if(!warning.dodged&&(direction===(warning.direction==='left'?'right':'left')||(direction==='duck'&&warning.kind==='hook'))){warning.dodged=true;rpPerfectDodges++;lastCounter=now;window.rpCounterN=2;window.rpCounterUntil=now+3000;score+=5;MBSound.play('dodge');RPHaptics.pulse('dodge');msg('PERFECT DODGE! +5 · COUNTER NOW!',900,'good')}else{msg('WRONG DIRECTION!',450,'bad')}}function enemyAttack(){if(rpDistancePaused)return;window.rpOnEnemyAttack&&window.rpOnEnemyAttack();
  if(!run||rpPaused||rpDistancePaused)return;if(window.RPTraining&&window.RPTraining.active)return;
  if(window.rpGuard&&window.rpGuard.until){window.rpGuard.until=0;window.rpGuard.next=performance.now()+2500;$('opponent').classList.remove('guarding')}
  const direction=Math.random()<.5?'left':'right';
@@ -1953,6 +1953,9 @@ setInterval(fit,2500);})();</script>
     const arm=punching==='L'?L:R;
     pose(arm,-1.1-0.4*k,-1.6+1.6*k,(arm.side<0?0.25:-0.25)*(1-k));
    };
+   const koStars=new T.Group();holder.add(koStars);koStars.visible=false;
+   for(let i=0;i<3;i++){koStars.add(new T.Mesh(new T.SphereGeometry(.03*u,10,8),new T.MeshStandardMaterial({color:0xffd54f,emissive:0xffb300,emissiveIntensity:0.8})))}
+   window.rpSantaKO=null;window.rpSantaHitT=null;
    window.rpScene.add(holder);
    window.rpSantaGroup=holder;
    model.visible=false;
@@ -1961,9 +1964,17 @@ setInterval(fit,2500);})();</script>
    (function frame(){
     if(window.rpSantaGroup!==holder)return;
     try{
-     holder.position.set(model.position.x,bb.min.y,model.position.z+H*0.04);
-     holder.quaternion.identity();
-     guard();applyPunch(performance.now());
+     const now=performance.now();
+     let kb=0;
+     if(window.rpSantaHitT){const dt=now-window.rpSantaHitT;if(dt<220)kb=dt<90?dt/90:1-(dt-90)/130}
+     holder.position.set(model.position.x,bb.min.y,model.position.z+H*(0.04-0.05*kb));
+     if(window.rpSantaKO){
+      const t=(now-window.rpSantaKO)/1000;
+      holder.quaternion.setFromAxisAngle(new T.Vector3(0,0,1),0.08*Math.sin(t*6));
+      koStars.visible=true;
+      koStars.children.forEach(function(st,i){const a=t*4+i*2.094;st.position.set(Math.cos(a)*0.12*u,1.0*u,Math.sin(a)*0.12*u)});
+     }else{holder.quaternion.identity()}
+     guard();applyPunch(now);
     }catch(e){dbg('frame '+e.message)}
     requestAnimationFrame(frame);
    })();
@@ -1973,6 +1984,8 @@ setInterval(fit,2500);})();</script>
    dbg('BUILD '+(e&&e.message));
   }
  };
+ window.rpOnPlayerHit=function(){window.rpSantaHitT=performance.now()};
+ window.addEventListener('mb-boxer-ko',function(){window.rpSantaKO=performance.now()});
  window.rpOnEnemyAttack=function(){
   if(!window.rpSantaGroup||!window.rpSantaPunch)return;
   window.rpSantaTurn=(window.rpSantaTurn||0)+1;
