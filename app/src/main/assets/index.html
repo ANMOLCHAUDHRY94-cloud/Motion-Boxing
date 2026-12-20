@@ -1858,7 +1858,7 @@ setInterval(fit,2500);})();</script>
  const btn=document.createElement('button');
  function get(k){try{return localStorage.getItem(k)==='1'}catch(e){return false}}
  function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
- function unlocked(){return get(UNLOCK)}
+ function unlocked(){return true} /* TEST BUILD: ad skipped */
  function isOn(){return get(ON)}
  function setOn(v){window.rpXmas=!!v;put(ON,v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
  function label(){
@@ -1917,130 +1917,85 @@ setInterval(fit,2500);})();</script>
  // Santa look: white beard and red hat with white trim, attached to the boxer's head.
  window.rpSantaLook=function(model){
   function dbg(t){var d=document.getElementById('santaDbg');if(!d){d=document.createElement('div');d.id='santaDbg';d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:rgba(0,0,0,.75);color:#ffd;font:12px monospace;padding:4px 6px;border-radius:6px;max-width:70vw;pointer-events:none';document.body.appendChild(d)}d.textContent='SANTA: '+t}
-  // clear the previous Santa (scene objects are removed, the boxer is untouched)
-  if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);(window.rpSantaExtras||[]).forEach(function(o){window.rpScene.remove(o)});window.rpSantaExtras=[];window.rpSantaGroup=null;window.rpSantaMixer=null;window.rpSantaJab=null;window.rpSantaActs=null}
+  if(window.rpSantaGroup){window.rpScene.remove(window.rpSantaGroup);window.rpSantaGroup=null;window.rpSantaPunch=null}
   if(!window.rpXmas){model.visible=true;dbg('off');return}
-  if(!window.THREE||!window.rpScene||!window.FBXLoader){dbg('three not ready');return}
+  if(!window.THREE||!window.rpScene){dbg('three not ready');return}
   const T=window.THREE;
   model.updateMatrixWorld(true);
-  const boxBox=new T.Box3().setFromObject(model);
-  const targetH=boxBox.max.y-boxBox.min.y;
-  if(!(targetH>0)){
+  const bb=new T.Box3().setFromObject(model);
+  const H=bb.max.y-bb.min.y;
+  if(!(H>0)){
    if((model.userData.santaTries=(model.userData.santaTries||0)+1)<300)requestAnimationFrame(function(){window.rpSantaLook(model)});
    return;
   }
   dbg('building');
-  const holder=new T.Group();
-  window.rpScene.add(holder);
-  window.rpSantaGroup=holder;
-  window.rpSantaExtras=[];
-  model.visible=false;
-  const extras=window.rpSantaExtras;
-  const white=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9});
-  const red=new T.MeshStandardMaterial({color:0xc62828,roughness:0.7});
-  const build=function(obj,rightClip,leftClip){
-   if(window.rpSantaGroup!==holder)return;
-   const sb=new T.Box3().setFromObject(obj);
-   const k=targetH/(sb.max.y-sb.min.y);
-   obj.scale.multiplyScalar(k);
-   holder.add(obj);
-   const mixer=new T.AnimationMixer(obj);
-   const acts=[];
-      // re-map each clip's tracks onto this rig's bone names (the second file can name its nodes differently)
-   const fixClip=function(cl){const tr=[];cl.tracks.forEach(function(t){const i=t.name.lastIndexOf('.');if(i<0)return;const base=t.name.slice(0,i).split('/').pop().replace(/^mixamorig[:_]?/,'');const b=bones[base];if(!b)return;const c=t.clone();c.name=b.name+t.name.slice(i);tr.push(c)});return new T.AnimationClip(cl.name,cl.duration,tr)};
-   [rightClip,leftClip].forEach(function(cl0){try{if(!cl0)return;const cl=fixClip(cl0);const a=mixer.clipAction(cl,obj);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();a.paused=true;a.time=0;acts.push(a)}catch(e){dbg('clip skipped: '+(e&&e.message))}});
-   window.rpSantaMixer=mixer;window.rpSantaJab=null;window.rpSantaActs=acts;
-   mixer.update(0);obj.updateMatrixWorld(true);
-   // bones by name (works with mixamorig: or mixamorig_)
-   const bones={};obj.traverse(function(o){if(o.isBone){bones[o.name.replace(/^mixamorig[:_]?/,'')]=o}});
-   const bind={};['LeftArm','RightArm','LeftForeArm','RightForeArm'].forEach(function(n){if(bones[n])bind[n]=bones[n].quaternion.clone()});
-   const wp=function(bn){const v=new T.Vector3();if(bones[bn]){bones[bn].getWorldPosition(v)}else{dbg('no bone '+bn+': '+Object.keys(bones).slice(0,10).join(','));model.getWorldPosition(v)}return v};
-   const headP=wp('Head'), topP=bones['HeadTop_End']?wp('HeadTop_End'):headP.clone().add(new T.Vector3(0,targetH*0.1,0));
-   const center=headP.clone().add(topP).multiplyScalar(0.5);
-   const r=Math.max(headP.distanceTo(topP)*0.5,targetH*0.05);
-   const fwd=new T.Vector3(0,0,1).applyQuaternion(model.quaternion);
-   const up=new T.Vector3(0,1,0);
-   // guard pose: search the arm bend that puts each hand in front of the face
-   const hips=bones['Hips']?wp('Hips'):center.clone();
-   const sh=[];
-   ['LeftArm','RightArm'].forEach(function(n){if(bones[n]&&bind[n]){
-     const hand=bones[n.replace('Arm','Hand')];
-     const handP=new T.Vector3();hand.getWorldPosition(handP);
-     const side=(handP.x-center.x)>=0?1:-1;
-     const target=center.clone().add(new T.Vector3(side*r*0.8,-r*0.3,0)).add(fwd.clone().multiplyScalar(r*0.9));
-     let best=null,bestD=1e9;
-     for(let ang=-170;ang<=170;ang+=10){
-      bones[n].quaternion.copy(bind[n]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),ang*Math.PI/180));
-      obj.updateMatrixWorld(true);hand.getWorldPosition(handP);
-      const d=handP.distanceTo(target);if(d<bestD){bestD=d;best=ang}
-     }
-     sh.push({n:n,ang:best});
-     bones[n].quaternion.copy(bind[n]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),best*Math.PI/180));
-   }});
-   const guardQ={};
-   sh.forEach(function(x){guardQ[x.n]=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),x.ang*Math.PI/180)});
-   // torso shell and belt (red suit, white belt), following the spine each frame
-   const shoulderMid=function(){if(bones.LeftShoulder&&bones.RightShoulder){return wp('LeftShoulder').add(wp('RightShoulder')).multiplyScalar(0.5)}return center.clone()};
-   const torsoW=bones.LeftShoulder&&bones.RightShoulder?wp('LeftShoulder').distanceTo(wp('RightShoulder'))*0.85:targetH*0.3;
-   const torso=new T.Mesh(new T.BoxGeometry(torsoW,1,torsoW*0.55),red);
-   const belt=new T.Mesh(new T.BoxGeometry(torsoW*1.04,1,torsoW*0.6),white);
-   // head parts
-   const hat=new T.Mesh(new T.ConeGeometry(r*0.95,r*1.6,24),red);
-   const brim=new T.Mesh(new T.CylinderGeometry(r*1.15,r*1.15,r*0.35,24),white);
-   const pom=new T.Mesh(new T.SphereGeometry(r*0.25,12,10),white);
-   const beard=new T.Mesh(new T.SphereGeometry(r*0.55,20,16),white);
-   beard.scale.set(1.2,0.8,0.7);
-   [torso,belt,hat,brim,pom,beard].forEach(function(m){window.rpScene.add(m);extras.push(m)});
-   const hp=new T.Vector3();
-   (function follow(){
+  try{
+   const u=H;
+   const mat=function(c,r){return new T.MeshStandardMaterial({color:c,roughness:r||0.7})};
+   const red=mat(0xd32f2f),dark=mat(0x1a1a1a),white=mat(0xffffff,0.9),skin=mat(0xf2c9a0,0.8),glove=mat(0xc62828,0.5);
+   const holder=new T.Group();
+   const box=function(w,h,d){return new T.BoxGeometry(w*u,h*u,d*u)};
+   const cyl=function(r,h){return new T.CylinderGeometry(r*u,r*u,h*u,14)};
+   const sph=function(r){return new T.SphereGeometry(r*u,18,14)};
+   const add=function(geo,m,x,y,z,parent){const mesh=new T.Mesh(geo,m);mesh.position.set(x*u,y*u,z*u);(parent||holder).add(mesh);return mesh};
+   // body (feet at y=0, facing +Z, height = 1 unit)
+   add(box(.12,.06,.14),dark,-.07,.03,.02);
+   add(box(.12,.06,.14),dark,.07,.03,.02);
+   add(box(.11,.28,.11),red,-.07,.20,0);
+   add(box(.11,.28,.11),red,.07,.20,0);
+   add(box(.30,.30,.18),red,0,.47,0);
+   add(box(.31,.04,.19),dark,0,.33,0);
+   add(sph(.095),skin,0,.70,0);
+   const beard=add(sph(.055),white,0,.655,.075);beard.scale.set(1.2,.8,.7);
+   add(cyl(.105,.035),white,0,.78,0);
+   const hat=add(new T.ConeGeometry(.09*u,.18*u,20),red,.02,.88,-.02);hat.rotation.z=-.35;
+   add(sph(.024),white,.10,.98,-.05);
+   // arms: each one is a shoulder pivot with a forearm and a glove, so the code can move them
+   const makeArm=function(side){
+    const shoulder=new T.Group();shoulder.position.set(side*.17*u,.58*u,0);holder.add(shoulder);
+    const upper=new T.Mesh(cyl(.05,.22),red);upper.position.set(0,-.11*u,0);shoulder.add(upper);
+    const elbow=new T.Group();elbow.position.set(0,-.22*u,0);shoulder.add(elbow);
+    const fore=new T.Mesh(cyl(.045,.2),red);fore.position.set(0,-.1*u,0);elbow.add(fore);
+    const g=new T.Mesh(sph(.085),glove);g.position.set(0,-.22*u,0);elbow.add(g);
+    return {shoulder:shoulder,elbow:elbow,side:side};
+   };
+   const L=makeArm(-1),R=makeArm(1);
+   const pose=function(arm,sh,el,z){arm.shoulder.rotation.x=sh;arm.elbow.rotation.x=el;arm.shoulder.rotation.z=z};
+   const guard=function(){pose(L,-1.1,-1.6,0.25);pose(R,-1.1,-1.6,-0.25)};
+   guard();
+   // punch: extend in 120 ms, hold 180 ms, return in 150 ms
+   let punching=null,t0=0;
+   window.rpSantaPunch=function(side){punching=side;t0=performance.now()};
+   const applyPunch=function(now){
+    if(!punching)return;
+    const dt=now-t0;
+    let k;
+    if(dt<120)k=dt/120;else if(dt<300)k=1;else if(dt<450)k=1-(dt-300)/150;else{punching=null;return}
+    const arm=punching==='L'?L:R;
+    pose(arm,-1.1-0.4*k,-1.6+1.6*k,(arm.side<0?0.25:-0.25)+(arm.side<0?0.5:-0.5)*k);
+   };
+   window.rpScene.add(holder);
+   window.rpSantaGroup=holder;
+   model.visible=false;
+   (function frame(){
     if(window.rpSantaGroup!==holder)return;
     try{
-    const now=performance.now();
-    if(window.rpSantaLastT===undefined)window.rpSantaLastT=now;
-    mixer.update((now-window.rpSantaLastT)/1000);window.rpSantaLastT=now;
-    // guard pose, only while no jab is playing
-    if(!acts.some(function(a){return a.isRunning()})){
-     sh.forEach(function(x){bones[x.n].quaternion.copy(bind[x.n]).multiply(guardQ[x.n])});
-    }
-    holder.position.set(model.position.x,boxBox.min.y-sb.min.y*k,model.position.z);
-    holder.quaternion.copy(model.quaternion);
-    obj.updateMatrixWorld(true);
-    // head parts sit on the head bones
-    const hd=wp('Head'), tp=bones['HeadTop_End']?wp('HeadTop_End'):hd.clone().add(up.clone().multiplyScalar(r));
-    const c=hd.clone().add(tp).multiplyScalar(0.5);
-    hat.position.copy(tp.clone().add(up.clone().multiplyScalar(r*0.7)));hat.quaternion.copy(model.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-0.35));
-    brim.position.copy(c.clone().add(up.clone().multiplyScalar(r*0.55)));brim.quaternion.copy(model.quaternion);
-    pom.position.copy(hat.position.clone().add(up.clone().multiplyScalar(r*0.85)).add(fwd.clone().multiplyScalar(-r*0.1)));
-    beard.position.copy(c.clone().add(fwd.clone().multiplyScalar(r*0.45)).add(up.clone().multiplyScalar(-r*0.75)));beard.quaternion.copy(model.quaternion);
-    // torso and belt
-    const hpW=hips;const h=wp('Hips');const sm=shoulderMid();
-    const mid=h.clone().add(sm).multiplyScalar(0.5);
-    const th=Math.max(h.distanceTo(sm)*1.1,targetH*0.2);
-    torso.scale.set(1,th,1);torso.position.copy(mid);torso.quaternion.copy(model.quaternion);
-    belt.scale.set(1,th*0.12,1);belt.position.copy(h.clone().add(up.clone().multiplyScalar(th*0.05)));belt.quaternion.copy(model.quaternion);
-    }catch(e){dbg('frame error '+e.message)}
-    requestAnimationFrame(follow);
+     holder.position.set(model.position.x,bb.min.y,model.position.z);
+     holder.quaternion.copy(model.quaternion);
+     guard();applyPunch(performance.now());
+    }catch(e){dbg('frame '+e.message)}
+    requestAnimationFrame(frame);
    })();
-  };
-  // rig = right punch file (Hook.fbx); left punch clip comes from the second file (Hook(1).fbx)
-  // build errors are shown with their exact location instead of being swallowed by the loader
-  const safeBuild=function(a,b,c){try{build(a,b,c)}catch(e){dbg('BUILD '+(e&&e.message)+' @ '+String(e&&e.stack||'').split('\n').slice(0,3).join(' | '));model.visible=true;console.warn('Santa build failed',e)}};
-  // rig = santa_jab.fbx (loads fine). Punch clips come from the Hook files; if a Hook file fails to load, its punch falls back to the jab clip.
-  const loadClip=function(file,next){new window.FBXLoader().load(file,function(o){next((o.animations&&o.animations[0])||null)},undefined,function(e){dbg('skip '+file+': '+(e&&e.message));next(null)})};
-  // rig = Hook(1) file (santa_left.fbx); its own clip is the left punch, and the right punch comes from santa_right.fbx if it loads, else the left clip is reused.
-  new window.FBXLoader().load('./santa_left.fbx',function(rig){
-   const leftC=(rig.animations&&rig.animations[0])||null;
-   loadClip('./santa_right.fbx',function(rc){
-    safeBuild(rig,rc||leftC,leftC);
-   });
-  },undefined,function(e){dbg('RIG FILE ERROR '+(e&&e.message||e));model.visible=true;console.warn('Santa model failed to load',e)});
+   dbg('built: santa on');
+  }catch(e){
+   model.visible=true;
+   dbg('BUILD '+(e&&e.message));
+  }
  };
  window.rpOnEnemyAttack=function(){
-  const acts=window.rpSantaActs;
-  if(!acts||!acts.length)return;
+  if(!window.rpSantaGroup||!window.rpSantaPunch)return;
   window.rpSantaTurn=(window.rpSantaTurn||0)+1;
-  const a=acts[window.rpSantaTurn%acts.length];
-  a.paused=false;a.reset().play();
+  window.rpSantaPunch(window.rpSantaTurn%2?'R':'L');
  };
 })();
 </script>
