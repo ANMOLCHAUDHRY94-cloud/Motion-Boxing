@@ -2007,7 +2007,6 @@ setInterval(fit,2500);})();</script>
 </style>
 <style id="rp-snow-style">
 body.santa-on{background:linear-gradient(#cfe6f7,#eef7fd 55%,#ffffff)!important}
-body.santa-on::after{content:"";position:fixed;left:0;right:0;bottom:0;height:16vh;background:linear-gradient(#ffffff,#e4f0fa);border-top-left-radius:50% 30px;border-top-right-radius:50% 30px;pointer-events:none;z-index:2}
 #rpSnowFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:none}
 body.santa-on #rpSnowFx{display:block}
 </style>
@@ -2059,8 +2058,20 @@ body.santa-on #rpSnowFx{display:block}
   for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
   n.buffer=b;var g=AC.createGain();g.gain.value=0.15;n.connect(g);g.connect(master);n.start(t);
  }
+ function allowed(){
+  var pm=document.getElementById('rpPauseMenu');
+  var paused=!!pm && getComputedStyle(pm).display!=='none' && pm.offsetParent!==null;
+  return document.body.classList.contains('santa-on') && !document.hidden && !paused;
+ }
  function schedule(){
   if(!playing)return;
+  if(!allowed()){
+   if(master)master.gain.setValueAtTime(0,AC.currentTime);
+   nextT=AC.currentTime+0.05;
+   timer=setTimeout(schedule,200);
+   return;
+  }
+  if(master)master.gain.setValueAtTime(0.22,AC.currentTime);
   while(nextT<AC.currentTime+0.6){
    var s=S[noteIdx%S.length];
    note(HZ[s[0]],nextT,s[1]*BEAT*0.9);
@@ -2096,36 +2107,6 @@ body.santa-on #rpSnowFx{display:block}
 </script>
 
 
-<style id="rp-global-snow-style">
-#rpGlobalSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}
-body.santa-on #rpGlobalSnow{display:none}
-</style>
-<canvas id="rpGlobalSnow"></canvas>
-<script id="rp-global-snow">
-(function(){
- var cv=document.getElementById('rpGlobalSnow');
- if(!cv)return;
- var ctx=cv.getContext('2d'),W=0,H=0,flakes=[];
- function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
- resize();window.addEventListener('resize',resize);
- function mk(anyY){return{x:Math.random()*W,y:anyY?Math.random()*H:-8,r:0.8+Math.random()*2.2,vy:0.3+Math.random()*0.7,ph:Math.random()*6.28,sp:0.003+Math.random()*0.006};}
- for(var i=0;i<60;i++)flakes.push(mk(true));
- function frame(){
-  ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='rgba(255,255,255,0.75)';
-  ctx.beginPath();
-  for(var i=0;i<flakes.length;i++){
-   var f=flakes[i];
-   f.ph+=f.sp;f.y+=f.vy;f.x+=Math.sin(f.ph)*0.4;
-   if(f.y>H+4){flakes[i]=mk(false);continue;}
-   ctx.moveTo(f.x+f.r,f.y);ctx.arc(f.x,f.y,f.r,0,6.2832);
-  }
-  ctx.fill();
-  requestAnimationFrame(frame);
- }
- frame();
-})();
-</script>
 <style id="rp-xmas-deco-style">
 #menu h1{position:relative}
 #rpXmasHat{position:absolute;top:-16px;right:-36px;width:32px;height:29px;pointer-events:none;transform:rotate(14deg);z-index:3}
@@ -2145,5 +2126,87 @@ body.santa-on #rpGlobalSnow{display:none}
 })();
 </script>
 
+<style id="rp-arena-snow-style">
+#camera{z-index:10001!important;opacity:1!important;filter:none!important}
+#rpArenaSnow{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;
+ background:linear-gradient(180deg,#dbeefa 0%,#f7fbff 35%,#ffffff 70%,#eef6fc 100%)}
+body.santa-on #rpArenaSnow{display:block}
+#rpArenaSnowFx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
+body.santa-on #rpArenaSnowFx{display:block}
+body.santa-on #arena{background:#eef6fc!important}
+body.santa-on #rpGlobalSnow{display:block}
+</style>
+<script id="rp-arena-snow">
+(function(){
+ var arena=document.getElementById('arena');
+ if(!arena)return;
+ var layer=document.createElement('div');layer.id='rpArenaSnow';
+ arena.insertBefore(layer,arena.firstChild);
+ var cv=document.createElement('canvas');cv.id='rpArenaSnowFx';
+ arena.insertBefore(cv,layer.nextSibling);
+ var ctx=cv.getContext('2d'),W=0,H=0,flakes=[];
+ function resize(){W=cv.width=arena.clientWidth||window.innerWidth;H=cv.height=arena.clientHeight||window.innerHeight;}
+ resize();window.addEventListener('resize',resize);
+ function mk(anyY){return{x:Math.random()*W,y:anyY?Math.random()*H:-8,r:1+Math.random()*3,vy:0.5+Math.random()*1.2,ph:Math.random()*6.28,sp:0.004+Math.random()*0.008};}
+ for(var i=0;i<90;i++)flakes.push(mk(true));
+ function frame(){
+  ctx.clearRect(0,0,W,H);
+  if(document.body.classList.contains('santa-on')){
+   ctx.fillStyle='rgba(255,255,255,0.85)';ctx.beginPath();
+   for(var i=0;i<flakes.length;i++){
+    var f=flakes[i];f.ph+=f.sp;f.y+=f.vy;f.x+=Math.sin(f.ph)*0.5;
+    if(f.y>H+4){flakes[i]=mk(false);continue;}
+    ctx.moveTo(f.x+f.r,f.y);ctx.arc(f.x,f.y,f.r,0,6.2832);
+   }
+   ctx.fill();
+  }
+  requestAnimationFrame(frame);
+ }
+ frame();
+})();
+</script>
+<script id="rp-santa-music-mute">
+(function(){
+ var P=HTMLMediaElement.prototype,orig=P.play;
+ P.play=function(){
+  try{
+   if(document.body.classList.contains('santa-on') && this.src && this.src.indexOf('boxing_beat')>-1)
+    return Promise.resolve();
+  }catch(e){}
+  return orig.apply(this,arguments);
+ };
+ new MutationObserver(function(){
+  if(document.body.classList.contains('santa-on')&&window.RPMusic&&RPMusic.pause)RPMusic.pause();
+ }).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+<style id="rp-snow-main-style">
+#rpSnowMain{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:100000!important;display:block!important}
+</style>
+<canvas id="rpSnowMain"></canvas>
+<script id="rp-snow-main">
+(function(){
+ var cv=document.getElementById('rpSnowMain');
+ if(!cv)return;
+ var ctx=cv.getContext('2d'),W=0,H=0,F=[];
+ function size(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+ size();window.addEventListener('resize',size);
+ function mk(top){return{x:Math.random()*W,y:top?Math.random()*H:-6,r:1+Math.random()*2.6,vy:0.5+Math.random()*1.2,ph:Math.random()*6.28,sp:0.004+Math.random()*0.008};}
+ for(var i=0;i<80;i++)F.push(mk(true));
+ function tick(){
+  requestAnimationFrame(tick);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  for(var i=0;i<F.length;i++){
+   var f=F[i];f.ph+=f.sp;f.y+=f.vy;f.x+=Math.sin(f.ph)*0.5;
+   if(f.y>H+4){F[i]=mk(false);continue;}
+   ctx.moveTo(f.x+f.r,f.y);ctx.arc(f.x,f.y,f.r,0,6.2832);
+  }
+  ctx.fill();
+ }
+ tick();
+})();
+</script>
 </body>
 </html>
