@@ -2128,12 +2128,12 @@ body.santa-on #rpSnowFx{display:block}
 
 <style id="rp-arena-snow-style">
 #camera{z-index:10001!important;opacity:1!important;filter:none!important}
-#rpArenaSnow{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;
- background:linear-gradient(180deg,#dbeefa 0%,#f7fbff 35%,#ffffff 70%,#eef6fc 100%)}
+#rpArenaSnow{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;background:none}
+#rpArenaSnow svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 body.santa-on #rpArenaSnow{display:block}
 #rpArenaSnowFx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
 body.santa-on #rpArenaSnowFx{display:block}
-body.santa-on #arena{background:#eef6fc!important}
+body.santa-on #arena{background:#1c4f8a!important}
 body.santa-on #rpGlobalSnow{display:block}
 </style>
 <script id="rp-arena-snow">
@@ -2206,6 +2206,44 @@ body.santa-on #rpGlobalSnow{display:block}
   ctx.fill();
  }
  tick();
+})();
+</script>
+<script id="rp-santa-scene">
+(function(){
+ var layer=document.getElementById('rpArenaSnow');
+ if(!layer)return;
+ var NS='http://www.w3.org/2000/svg';
+ // trees: snowy pines along the back, left and right
+ var trees='';
+ var xs=[-20,30,80,130,190,250,310,370,420];
+ for(var i=0;i<xs.length;i++){
+  var x=xs[i], h=120+((i*37)%60), w=h*0.42, base=420;
+  var top=base-h;
+  trees+='<polygon fill="#1f5a7a" points="'+x+','+base+' '+(x+w/2)+','+top+' '+(x+w)+','+base+'"/>';
+  trees+='<polygon fill="#ffffff" opacity=".95" points="'+(x+w*0.2)+','+(top+h*0.35)+' '+(x+w/2)+','+top+' '+(x+w*0.8)+','+(top+h*0.35)+' '+(x+w*0.5)+','+(top+h*0.42)+'"/>';
+  trees+='<polygon fill="#1f5a7a" points="'+(x+w*0.1)+','+(top+h*0.55)+' '+(x+w/2)+','+(top+h*0.2)+' '+(x+w*0.9)+','+(top+h*0.55)+' '+(x+w/2)+','+(top+h*0.6)+'"/>';
+ }
+ var svg=
+ '<svg xmlns="'+NS+'" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">'+
+ '<defs>'+
+  '<linearGradient id="rpSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d7cc4"/><stop offset="1" stop-color="#b9e0ff"/></linearGradient>'+
+  '<linearGradient id="rpIceG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7f0ff"/><stop offset="1" stop-color="#5aa6e0"/></linearGradient>'+
+  '<filter id="rpBlur"><feGaussianBlur stdDeviation="6"/></filter>'+
+ '</defs>'+
+ '<rect x="0" y="0" width="400" height="430" fill="url(#rpSkyG)"/>'+
+ trees+
+ '<rect x="0" y="420" width="400" height="280" fill="url(#rpIceG)"/>'+
+ '<ellipse cx="200" cy="560" rx="185" ry="62" fill="none" stroke="#ffffff" stroke-width="3" opacity=".55"/>'+
+ // ring ropes (behind boxer)
+ '<rect x="0" y="236" width="20" height="200" rx="4" fill="#d6273a"/>'+
+ '<rect x="380" y="236" width="20" height="200" rx="4" fill="#2f6bff"/>'+
+ '<line x1="0" y1="290" x2="400" y2="290" stroke="#d6273a" stroke-width="7"/>'+
+ '<line x1="0" y1="330" x2="400" y2="330" stroke="#ffffff" stroke-width="7"/>'+
+ '<line x1="0" y1="370" x2="400" y2="370" stroke="#2f6bff" stroke-width="7"/>'+
+ // santa shadow on the ice
+ '<ellipse cx="200" cy="586" rx="82" ry="16" fill="#0b2a4a" opacity=".45" filter="url(#rpBlur)"/>'+
+ '</svg>';
+ layer.innerHTML=svg;
 })();
 </script>
 </body>
