@@ -799,8 +799,9 @@ const boxer=new THREE.Group();scene.add(boxer);
 // Keep Dancing Basemesh.fbx and (none) beside index.html.
 let xBotModel=null;
 try {
- const loader=new FBXLoader();
+ const loader=new FBXLoader(); loader.setResourcePath('./');
  loader.load(window.__RP_RIGGED?'./model_fcfa2f67-1155-493a-a0cd-2ae175a6163a-reduced-rigged.fbx':'./Dancing Basemesh.fbx', model=>{
+if(window.__RP_RIGGED){model.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.map&&m.color&&m.color.getHex()===0xffffff)m.color.set(0xc98a63);});}});}
   try {
    const bounds=new THREE.Box3().setFromObject(model);
    const size=bounds.getSize(new THREE.Vector3());
