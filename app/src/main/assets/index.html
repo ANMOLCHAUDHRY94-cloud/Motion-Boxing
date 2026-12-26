@@ -838,7 +838,7 @@ if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png')
    // V6.3: V6.2 showed the model's BACK to the +Z camera.
    // Flip only the imported character by 180 degrees; preserve its pose,
    // accessories, and the V5.10 camera/punch tracking logic.
-   const RP_TURN_DEG=44; /* how many degrees the boxer is turned away from facing the screen: 0 = straight at you, 32 = old value */
+   const RP_TURN_DEG=window.__RP_RIGGED?0:44; /* how many degrees the boxer is turned away from facing the screen: 0 = straight at you, 32 = old value */
    model.rotation.y += Math.PI - THREE.MathUtils.degToRad(RP_TURN_DEG); // V6.5 orientation retained; no additional rotation in V6.6
    model.updateMatrixWorld(true);
    const frontBounds=new THREE.Box3().setFromObject(model);
