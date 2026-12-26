@@ -848,7 +848,7 @@ if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png')
    model.updateMatrixWorld(true);
    console.info('REAL PUNCH V6.3: camera-facing correction',model.rotation.y);
    // No external texture in supplied basemesh. Neutral skin-toned PBR material.
-   const bodyMat=new THREE.MeshStandardMaterial({color:0xb9896d,roughness:0.88,metalness:0,side:THREE.DoubleSide});
+   const bodyMat=new THREE.MeshStandardMaterial(Object.assign({color:0xb9896d,roughness:0.88,metalness:0,side:THREE.DoubleSide},window.__RP_RIGGED?{color:0xffffff,map:(()=>{const t=new THREE.TextureLoader().load('./Image_0.png');t.colorSpace=THREE.SRGBColorSpace;return t})()}:{}));
    model.traverse(o=>{
     if(o.isMesh){o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false;o.material=bodyMat;}
    });
