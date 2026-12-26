@@ -967,7 +967,7 @@ if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png')
      }
    };
    window.__rpKitUpdate();
-   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;window.rpBotModel=model; try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
+   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;window.rpBotModel=model;if(window.__RP_RIGGED){try{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'rgba(0,0,0,0.6)');gr.addColorStop(0.6,'rgba(0,0,0,0.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const st=new THREE.CanvasTexture(cv);const bb=new THREE.Box3().setFromObject(model);const cc=bb.getCenter(new THREE.Vector3());const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.3,0.9),new THREE.MeshBasicMaterial({map:st,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(cc.x,bb.min.y+0.01,cc.z);sh.renderOrder=-1;rpRoot.add(sh);}catch(e){console.warn('rigged shadow skipped',e)}} try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
    /* V6.15: procedural boxing animation on the real FBX skeleton. Bones are aimed at world-space directions, so it works whatever the rig's local axes are. */
    try{
     const fb=(side,part,alt)=>findBone(side,part)||(window.__RP_RIGGED?bones.find(o=>o.name.toLowerCase()===alt):undefined);
