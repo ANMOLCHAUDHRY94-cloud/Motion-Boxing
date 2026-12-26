@@ -802,7 +802,7 @@ try {
  const loader=new FBXLoader(); loader.setResourcePath('./');
  loader.load(window.__RP_RIGGED?'./model_fcfa2f67-1155-493a-a0cd-2ae175a6163a-reduced-rigged.fbx':'./Dancing Basemesh.fbx', model=>{
 if(window.__RP_RIGGED){model.rotation.y=Math.PI;}
-if(window.__RP_RIGGED){model.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.map&&m.color&&m.color.getHex()===0xffffff)m.color.set(0xc98a63);});}});}
+if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png');tex.colorSpace=THREE.SRGBColorSpace;model.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.map){m.map=tex;m.color.set(0xffffff);m.needsUpdate=true;}});}});}
   try {
    const bounds=new THREE.Box3().setFromObject(model);
    const size=bounds.getSize(new THREE.Vector3());
