@@ -833,7 +833,7 @@ if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png')
        model.updateMatrixWorld(true);
      }
    }else{
-     model.rotation.y=0;
+     model.rotation.y=window.__RP_RIGGED?Math.PI:0;
    }
    // V6.3: V6.2 showed the model's BACK to the +Z camera.
    // Flip only the imported character by 180 degrees; preserve its pose,
