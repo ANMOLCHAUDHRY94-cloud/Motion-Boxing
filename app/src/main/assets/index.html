@@ -385,6 +385,23 @@ window.RPMusic=(()=>{
 </script>
 <script src="./vendor/mediapipe/pose.js"></script>
 <script>
+/* Add-on flags. Without these parameters the game runs exactly as before.
+   ?test   -> no camera / no pose tracker (for desktop checks)
+   ?rigged -> add-on: opponent uses the rigged FBX instead of Dancing Basemesh.fbx */
+window.__RP_TEST = new URLSearchParams(location.search).has('test');
+window.__RP_RIGGED = new URLSearchParams(location.search).has('rigged');
+if (window.__RP_TEST) {
+  class RPDummyPose { setOptions(){} onResults(){} send(){ return Promise.resolve(); } close(){} }
+  window.Pose = RPDummyPose;
+  const fakeStream = () => {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 240;
+    const x = c.getContext('2d'); x.fillStyle = '#334'; x.fillRect(0, 0, 320, 240);
+    return c.captureStream(15);
+  };
+  if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => fakeStream();
+}
+</script>
+<script>
 /* REAL PUNCH progress: device-local only; no accounts or network calls. */
 const RPProgress=(()=>{
  const KEY='realPunch.progress.v1';
@@ -783,7 +800,7 @@ const boxer=new THREE.Group();scene.add(boxer);
 let xBotModel=null;
 try {
  const loader=new FBXLoader();
- loader.load('./Dancing Basemesh.fbx', model=>{
+ loader.load(window.__RP_RIGGED?'./model_fcfa2f67-1155-493a-a0cd-2ae175a6163a-reduced-rigged.fbx':'./Dancing Basemesh.fbx', model=>{
   try {
    const bounds=new THREE.Box3().setFromObject(model);
    const size=bounds.getSize(new THREE.Vector3());
@@ -951,7 +968,8 @@ try {
    const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;window.rpBotModel=model; try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
    /* V6.15: procedural boxing animation on the real FBX skeleton. Bones are aimed at world-space directions, so it works whatever the rig's local axes are. */
    try{
-    const ARM={'-1':{u:findBone('Right','Arm'),f:findBone('Right','ForeArm'),h:findBone('Right','Hand')},'1':{u:findBone('Left','Arm'),f:findBone('Left','ForeArm'),h:findBone('Left','Hand')}};
+    const fb=(side,part,alt)=>findBone(side,part)||(window.__RP_RIGGED?bones.find(o=>o.name.toLowerCase()===alt):undefined);
+const ARM={'-1':{u:fb('Right','Arm','upperarm_r'),f:fb('Right','ForeArm','lowerarm_r'),h:fb('Right','Hand','hand_r')},'1':{u:fb('Left','Arm','upperarm_l'),f:fb('Left','ForeArm','lowerarm_l'),h:fb('Left','Hand','hand_l')}};
     if(![-1,1].every(k=>ARM[k].u&&ARM[k].f&&ARM[k].h))throw new Error('arm bones not found');
     const _P=new THREE.Vector3(),_C=new THREE.Vector3(),_Q=new THREE.Quaternion(),_W=new THREE.Quaternion(),V=(x,y,z)=>new THREE.Vector3(x,y,z);
     const aimBone=(b,child,dir)=>{b.updateWorldMatrix(true,true);b.getWorldPosition(_P);child.getWorldPosition(_C);_Q.setFromUnitVectors(_C.sub(_P).normalize(),dir.clone().normalize());b.getWorldQuaternion(_W);_W.premultiply(_Q);b.parent.getWorldQuaternion(_Q);_Q.invert();b.quaternion.copy(_Q.multiply(_W))};
