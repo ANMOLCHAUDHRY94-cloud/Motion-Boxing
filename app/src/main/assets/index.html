@@ -258,6 +258,7 @@ body.two-hand #soundToggle{top:calc(60px + var(--top))!important}
 @media(orientation:landscape) and (max-height:540px){#menu .rpHeroArt{height:100px!important;width:180px!important}#menu .rpModeChoice{max-width:550px;align-self:center}#menu h1{font-size:34px!important}#menu .rpBrandSub{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){#menu .rpHeroArt{animation:none!important}}
 </style>
+<style id="rpCreditsCSS">.rpCredits{font-size:11px;line-height:1.4;opacity:.75;text-align:center;margin-top:4px;padding:0 12px}</style>
 </head>
 <body>
 <section id="menu">
@@ -266,6 +267,7 @@ body.two-hand #soundToggle{top:calc(60px + var(--top))!important}
 <h1>REAL PUNCH</h1>
 <div class="rpBrandSub">MOTION BOXING</div>
 <div class="rpTagline">Your Moves. Your Punches. Your Victory.</div>
+<button id="rpCreditsBtn" type="button" style="align-self:center!important;width:auto!important;min-width:130px;padding:6px 16px!important;min-height:0!important;font-size:12px!important;letter-spacing:.06em;opacity:.9">CREDITS</button>
 <div id="rpProgressStats">BEST SCORE: 0 · WINS: 0 · PUNCHES: 0</div>
 <div class="rpChoiceCaption">CHOOSE YOUR CONTROLS</div>
 <div class="rpModeChoice"><button id="one">ONE-HAND BOXING
@@ -2266,5 +2268,7 @@ body.santa-on #rpGlobalSnow{display:block}
  layer.innerHTML=svg;
 })();
 </script>
+<section id="rpCredits" style="display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 20%,#20375b,#080e1e 70%);color:#f9f5ed;text-align:center"><h2 style="margin:0;color:#ffdb93;font-size:clamp(22px,5vw,30px);letter-spacing:-.02em">CREDITS</h2><p style="margin:0;font-size:16px;font-weight:700;line-height:1.5;max-width:420px">3D Boxer Model: Generated using Fast3D.io</p><div style="height:6px"></div><p style="margin:0;font-size:14px;line-height:1.5;max-width:420px">License: CC BY 4.0</p><p style="margin:0;font-size:14px;line-height:1.5;max-width:420px;word-break:break-word">https://creativecommons.org/licenses/by/4.0/</p><button id="rpCreditsBack" type="button" style="min-height:0;padding:10px 26px">BACK</button></section>
+<script>(function(){document.addEventListener("DOMContentLoaded",function(){var o=document.getElementById("rpCredits"),b=document.getElementById("rpCreditsBtn"),k=document.getElementById("rpCreditsBack");if(!o||!b||!k)return;b.addEventListener("click",function(){o.style.display="flex"});k.addEventListener("click",function(){o.style.display="none"});});})();</script>
 </body>
 </html>
