@@ -389,7 +389,7 @@ window.RPMusic=(()=>{
    ?test   -> no camera / no pose tracker (for desktop checks)
    ?rigged -> add-on: opponent uses the rigged FBX instead of Dancing Basemesh.fbx */
 window.__RP_TEST = new URLSearchParams(location.search).has('test');
-window.__RP_RIGGED = new URLSearchParams(location.search).has('rigged');
+window.__RP_RIGGED = !new URLSearchParams(location.search).has('old'); /* default: rigged boxer; ?old = previous boxer */
 if (window.__RP_TEST) {
   class RPDummyPose { setOptions(){} onResults(){} send(){ return Promise.resolve(); } close(){} }
   window.Pose = RPDummyPose;
@@ -794,7 +794,7 @@ const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,2.1,
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdbeafe,0x263248,2.3));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,8,6);scene.add(key);
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});const skin=mat(0xc98a63),shirt=mat(0x2172a9),shorts=mat(0x171c2a),red=mat(0xe72c42,.4),black=mat(0x10141e),white=mat(0xf3f5f7),hair=mat(0x15151b);
-const boxer=new THREE.Group();scene.add(boxer);
+const boxer=new THREE.Group();scene.add(boxer);if(window.__RP_RIGGED)boxer.visible=false; /* rigged mode: no procedural fallback figure */
 // Human FBX test; original procedural boxer remains fallback.
 // Keep Dancing Basemesh.fbx and (none) beside index.html.
 let xBotModel=null;
@@ -967,7 +967,7 @@ if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png')
      }
    };
    window.__rpKitUpdate();
-   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;window.rpBotModel=model;if(window.__RP_RIGGED){try{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'rgba(0,0,0,0.6)');gr.addColorStop(0.6,'rgba(0,0,0,0.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const st=new THREE.CanvasTexture(cv);const bb=new THREE.Box3().setFromObject(model);const cc=bb.getCenter(new THREE.Vector3());const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.3,0.9),new THREE.MeshBasicMaterial({map:st,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(cc.x,bb.min.y+0.01,cc.z);sh.renderOrder=-1;rpRoot.add(sh);}catch(e){console.warn('rigged shadow skipped',e)}} try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
+   const rpRoot=new THREE.Group();scene.add(rpRoot);rpRoot.add(model);xBotModel=model;window.rpBotModel=model;if(window.__RP_RIGGED&&typeof boxer!=='undefined'){boxer.visible=false;}if(window.__RP_RIGGED){try{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'rgba(0,0,0,0.6)');gr.addColorStop(0.6,'rgba(0,0,0,0.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const st=new THREE.CanvasTexture(cv);const bb=new THREE.Box3().setFromObject(model);const cc=bb.getCenter(new THREE.Vector3());const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.3,0.9),new THREE.MeshBasicMaterial({map:st,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(cc.x,bb.min.y+0.01,cc.z);sh.renderOrder=-1;rpRoot.add(sh);}catch(e){console.warn('rigged shadow skipped',e)}} try{window.rpSantaLook&&window.rpSantaLook(model)}catch(e){console.warn("Santa look skipped",e)}
    /* V6.15: procedural boxing animation on the real FBX skeleton. Bones are aimed at world-space directions, so it works whatever the rig's local axes are. */
    try{
     const fb=(side,part,alt)=>findBone(side,part)||(window.__RP_RIGGED?bones.find(o=>o.name.toLowerCase()===alt):undefined);
