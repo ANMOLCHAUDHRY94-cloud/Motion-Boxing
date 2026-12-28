@@ -1847,21 +1847,27 @@ setInterval(fit,2500);})();</script>
  function unlockKey(){return 'mb_xmas_unlocked_'+(window.rpXmasKey||'one_quick')}
  let xmasPending=false;
  const btn=document.createElement('button');
+ btn.style.whiteSpace='pre-line';
  function get(k){try{return localStorage.getItem(k)==='1'}catch(e){return false}}
  function put(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
- function unlocked(){return get(unlockKey())}
+ /* unlock is valid for 24 hours; stored value = expiry time (ms) */
+ const DAY=24*60*60*1000;
+ function unlocked(){try{const left=Number(localStorage.getItem(unlockKey()))-Date.now();return left>0&&left<=DAY}catch(e){return false}}
+ function grant(){try{localStorage.setItem(unlockKey(),String(Date.now()+DAY))}catch(e){}}
  function isOn(){return get(ON)}
- function setOn(v){window.rpXmas=!!v;put(ON,v);document.body.classList.toggle('santa-on',!!v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
+ function setOn(v){put(ON,v);apply(v)}
+ function apply(v){window.rpXmas=!!v;document.body.classList.toggle('santa-on',!!v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
  function label(){
-  if(!unlocked())return '🔒 CHRISTMAS MODE · WATCH AD TO UNLOCK';
+  if(!unlocked())return '🎄 SANTA MODE: OFF\nUNLOCK FOR 24 HRS WITH 1 AD · FIGHT WITH SANTA';
   return isOn()?'🎄 CHRISTMAS MODE: ON (tap to turn off)':'🎄 CHRISTMAS MODE: OFF (tap to turn on)';
  }
  function cardLabel(){
-  if(!unlocked())return '🎄 SANTA MODE · WATCH AD TO PLAY';
+  if(!unlocked())return '🎄 SANTA MODE: OFF\nUNLOCK FOR 24 HRS WITH 1 AD · FIGHT WITH SANTA';
   return isOn()?'🎄 SANTA MODE: ON (tap to turn off)':'🎄 SANTA MODE: OFF (tap to turn on)';
  }
  function paint(t){if(btn)btn.textContent=t||label();document.querySelectorAll('.rpSantaCard').forEach(function(c){c.textContent=t||cardLabel()})}
- setOn(unlocked()&&isOn());
+ function refresh(){const v=isOn()&&unlocked();if(v!==!!window.rpXmas)apply(v);paint()}
+ apply(isOn()&&unlocked());
  document.body.classList.toggle('santa-on',!!window.rpXmas);
  paint();
  if(btn)btn.onclick=function(){
@@ -1879,7 +1885,7 @@ setInterval(fit,2500);})();</script>
  window.rpRewardedAdResult=function(st){
   if(xmasPending){
    xmasPending=false;
-   if(st==='earned'){put(unlockKey(),true);setOn(true);paint('🎄 CHRISTMAS MODE UNLOCKED!');setTimeout(function(){paint()},2000)}
+   if(st==='earned'){grant();setOn(true);paint('🎄 CHRISTMAS MODE UNLOCKED!');setTimeout(function(){paint()},2000)}
    else paint(st==='unavailable'?'AD UNAVAILABLE · TRY AGAIN':label());
    return;
   }
@@ -1892,16 +1898,19 @@ setInterval(fit,2500);})();</script>
  document.head.appendChild(xmasCSS);
  xmasCSS.textContent+='body.santa-on #opponent svg{display:none!important}';
  // Santa card at the top of the level-select grid (quick, classic, endurance; one- and two-hand)
+ /* expire while the app stays open, but never in the middle of a fight */
+ setInterval(function(){if(!xmasPending&&!(typeof run!=='undefined'&&run))refresh()},30000);
  const origShowLevels=window.rpShowLevels;
  window.rpShowLevels=function(){
   window.rpXmasFight=arguments[0];
   window.rpXmasKey=(window.rpGetControl?window.rpGetControl():'one')+'_'+arguments[0];
   const r=origShowLevels.apply(this,arguments);
-  paint();
+  refresh();
   const grid=document.getElementById('rpLevelGrid');
   if(grid&&!grid.querySelector('.rpSantaCard')){
    const c=document.createElement('button');
    c.type='button';c.className='rpSantaCard';
+   c.style.whiteSpace='pre-line';
    c.style.gridColumn='1 / -1';
    c.textContent=cardLabel();
    c.onclick=function(){if(btn.onclick)btn.onclick()};
