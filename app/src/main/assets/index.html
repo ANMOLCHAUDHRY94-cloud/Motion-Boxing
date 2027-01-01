@@ -704,6 +704,7 @@ window.addEventListener('pagehide',()=>{if(run)rpPause()});
 
 import * as THREE from './vendor/three/build/three.module.js';
 import {FBXLoader} from './vendor/three/examples/jsm/loaders/FBXLoader.js';
+import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 function rpDress(model){
  /* V6.8: shorts and boots are cut from the body's own skinned mesh and inflated slightly, so they follow every muscle and bone. */
  const skinned=[];model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skinned.push(o)});
@@ -792,6 +793,8 @@ function rpDress(model){
 const host=document.getElementById('boxer3d'),root=document.getElementById('opponent'); const status={set textContent(value){if(value.startsWith('Error'))console.error(value)}};
 try{
 const scene=new THREE.Scene();window.THREE=THREE;window.rpScene=scene;window.FBXLoader=FBXLoader;
+let CHAMP=false;try{CHAMP=localStorage.getItem('mb_champ')==='1'}catch(e){}
+if(CHAMP)window.__RP_RIGGED=true;
 const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,2.1,8.7);camera.lookAt(0,1.85,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdbeafe,0x263248,2.3));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,8,6);scene.add(key);
@@ -802,9 +805,9 @@ const boxer=new THREE.Group();scene.add(boxer);if(window.__RP_RIGGED)boxer.visib
 let xBotModel=null;
 try {
  const loader=new FBXLoader(); loader.setResourcePath('./');
- loader.load(window.__RP_RIGGED?'./model_fcfa2f67-1155-493a-a0cd-2ae175a6163a-reduced-rigged.fbx':'./Dancing Basemesh.fbx', model=>{
+ (CHAMP?{load:(u,ok,pr,er)=>new GLTFLoader().load('./indian_champion.glb',g=>ok(g.scene),pr,er)}:loader).load(window.__RP_RIGGED?'./model_fcfa2f67-1155-493a-a0cd-2ae175a6163a-reduced-rigged.fbx':'./Dancing Basemesh.fbx', model=>{
 if(window.__RP_RIGGED){model.rotation.y=Math.PI;}
-if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png');tex.colorSpace=THREE.SRGBColorSpace;model.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.map){m.map=tex;m.color.set(0xffffff);m.needsUpdate=true;}});}});}
+if(window.__RP_RIGGED&&!CHAMP){const tex=new THREE.TextureLoader().load('./Image_0.png');tex.colorSpace=THREE.SRGBColorSpace;model.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.map){m.map=tex;m.color.set(0xffffff);m.needsUpdate=true;}});}});}
   try {
    const bounds=new THREE.Box3().setFromObject(model);
    const size=bounds.getSize(new THREE.Vector3());
@@ -852,9 +855,9 @@ if(window.__RP_RIGGED){const tex=new THREE.TextureLoader().load('./Image_0.png')
    // No external texture in supplied basemesh. Neutral skin-toned PBR material.
    const bodyMat=new THREE.MeshStandardMaterial(Object.assign({color:0xb9896d,roughness:0.88,metalness:0,side:THREE.DoubleSide},window.__RP_RIGGED?{color:0xffffff,map:(()=>{const t=new THREE.TextureLoader().load('./Image_0.png');t.colorSpace=THREE.SRGBColorSpace;return t})()}:{}));
    model.traverse(o=>{
-    if(o.isMesh){o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false;o.material=bodyMat;}
+    if(o.isMesh){o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false;if(!CHAMP)o.material=bodyMat;}
    });
-   try{rpDress(model)}catch(e){console.error('dress failed',e)}
+   try{if(!CHAMP)rpDress(model)}catch(e){console.error('dress failed',e)}
    // V6.1: all accessory dimensions are in normalized scene meters.
    // Never parent geometries to FBX bones: imported bone scales are in FBX source units.
    // Instead, update small world-space accessories from bone positions each frame.
@@ -1857,28 +1860,17 @@ setInterval(fit,2500);})();</script>
  function isOn(){return get(ON)}
  function setOn(v){put(ON,v);apply(v)}
  function apply(v){window.rpXmas=!!v;document.body.classList.toggle('santa-on',!!v);if(window.rpBotModel&&window.rpSantaLook)window.rpSantaLook(window.rpBotModel)}
- function label(){
-  if(!unlocked())return '🎄 SANTA MODE: OFF\nUNLOCK FOR 24 HRS WITH 1 AD · FIGHT WITH SANTA';
-  return isOn()?'🎄 CHRISTMAS MODE: ON (tap to turn off)':'🎄 CHRISTMAS MODE: OFF (tap to turn on)';
- }
- function cardLabel(){
-  if(!unlocked())return '🎄 SANTA MODE: OFF\nUNLOCK FOR 24 HRS WITH 1 AD · FIGHT WITH SANTA';
-  return isOn()?'🎄 SANTA MODE: ON (tap to turn off)':'🎄 SANTA MODE: OFF (tap to turn on)';
- }
+ function champ(){try{return localStorage.getItem('mb_champ')==='1'}catch(e){return false}}
+ function label(){return champ()?'🇮🇳 INDIAN CHAMPION: ON (tap to turn off)':'🇮🇳 INDIAN CHAMPION: OFF (tap to turn on)'}
+ function cardLabel(){return label()}
  function paint(t){if(btn)btn.textContent=t||label();document.querySelectorAll('.rpSantaCard').forEach(function(c){c.textContent=t||cardLabel()})}
- function refresh(){const v=isOn()&&unlocked();if(v!==!!window.rpXmas)apply(v);paint()}
- apply(isOn()&&unlocked());
+ function refresh(){const v=false;if(v!==!!window.rpXmas)apply(v);paint()}
+ put(ON,false);apply(false);
  document.body.classList.toggle('santa-on',!!window.rpXmas);
  paint();
  if(btn)btn.onclick=function(){
-  if(!unlocked()){
-   if(xmasPending)return;
-   if(!window.RewardedAds||typeof window.RewardedAds.showRewardedAd!=='function'){paint('ADS AVAILABLE IN ANDROID APP ONLY');return}
-   xmasPending=true;paint('LOADING AD…');
-   try{window.RewardedAds.showRewardedAd()}catch(e){xmasPending=false;paint('AD UNAVAILABLE · TRY AGAIN')}
-   return;
-  }
-  setOn(!isOn());paint();
+  try{localStorage.setItem('mb_champ',champ()?'0':'1')}catch(e){}
+  paint('LOADING…');location.reload();
  };
  // Chain onto the existing rewarded-ad callback; only handle our own request here.
  const prev=window.rpRewardedAdResult;
@@ -2279,5 +2271,5 @@ body.santa-on #rpGlobalSnow{display:block}
 </script>
 <section id="rpCredits" style="display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 20%,#20375b,#080e1e 70%);color:#f9f5ed;text-align:center"><h2 style="margin:0;color:#ffdb93;font-size:clamp(22px,5vw,30px);letter-spacing:-.02em">CREDITS</h2><p style="margin:0;font-size:16px;font-weight:700;line-height:1.5;max-width:420px">3D Boxer Model: Generated using Fast3D.io</p><div style="height:6px"></div><p style="margin:0;font-size:14px;line-height:1.5;max-width:420px">License: CC BY 4.0</p><p style="margin:0;font-size:14px;line-height:1.5;max-width:420px;word-break:break-word">https://creativecommons.org/licenses/by/4.0/</p><button id="rpCreditsBack" type="button" style="min-height:0;padding:10px 26px">BACK</button></section>
 <script>(function(){document.addEventListener("DOMContentLoaded",function(){var o=document.getElementById("rpCredits"),b=document.getElementById("rpCreditsBtn"),k=document.getElementById("rpCreditsBack");if(!o||!b||!k)return;b.addEventListener("click",function(){o.style.display="flex"});k.addEventListener("click",function(){o.style.display="none"});});})();</script>
-</body>
+<style>body:not(.santa-on) #rpSnowMain{display:none!important}</style></body>
 </html>
